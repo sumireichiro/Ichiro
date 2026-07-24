@@ -234,8 +234,31 @@
         const l = Math.hypot(ax, ay) || 1; ax/=l; ay/=l;
       }
       ball.vx = ax * power; ball.vy = ay * power;
+      ball.kickLock = 16;
     }
     kickCharge = 0;
+  }
+
+  // Dribble: keep the ball glued just ahead of the user for easy possession
+  function userDribble() {
+    if (!user) return;
+    if (ball.kickLock > 0) return;
+    if (ball.kickInTimer > 0 && ball.kickInFor && ball.kickInFor !== user.team) return;
+    const dx = ball.x - user.x, dy = ball.y - user.y;
+    const dist = Math.hypot(dx, dy);
+    const control = user.r + ball.r + 16;
+    if (dist < control) {
+      let fx = user.vx, fy = user.vy;
+      const fl = Math.hypot(fx, fy);
+      if (fl > 0.4) { fx /= fl; fy /= fl; }
+      else { const dl = dist || 1; fx = dx / dl; fy = dy / dl; }
+      const off = user.r + ball.r + 2;
+      const tx = user.x + fx * off, ty = user.y + fy * off;
+      ball.vx = (ball.vx + (tx - ball.x) * 0.35) * 0.55;
+      ball.vy = (ball.vy + (ty - ball.y) * 0.35) * 0.55;
+      ball.lastTouch = 'blue';
+      if (ball.kickInFor === 'blue') ball.kickInTimer = 0;
+    }
   }
 
   function clampPlayer(p) {
@@ -411,6 +434,7 @@
     if (state.celebrate > 0) { state.celebrate--; draw(); requestAnimationFrame(tick); return; }
     tickClock(dt);
     if (ball.kickInTimer > 0) ball.kickInTimer--;
+    if (ball.kickLock > 0) ball.kickLock--;
     updateUser();
     for (const p of blue) if (!p.isUser) updateAI(p, dt, WALL + 20, W - WALL - 20);
     for (const p of red) updateAI(p, dt, W - WALL - 20, WALL + 20);
@@ -419,7 +443,8 @@
     for (let i = 0; i < all.length; i++)
       for (let j = i+1; j < all.length; j++)
         playersCollision(all[i], all[j]);
-    for (const p of all) playerBallCollision(p);
+    for (const p of all) if (!p.isUser) playerBallCollision(p);
+    userDribble();
     updateBall();
     checkGoal();
     draw();
