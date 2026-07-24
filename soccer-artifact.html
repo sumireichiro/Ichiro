@@ -122,7 +122,8 @@
   <div class="hint">
     <strong>操作方法</strong><br>
     <b>iPad / スマホ:</b> 画面を指でドラッグして移動、指を離すとシュート（<b>長く触れているほど強い</b>）<br>
-    キーボード接続時: 移動 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>／矢印、シュート <kbd>Space</kbd>（長く押すほど強い）
+    キーボード接続時: 移動 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>／矢印、シュート <kbd>Space</kbd>（長く押すほど強い）<br>
+    ボールが上下のラインを割ったら、その地点から相手ボールのキックインで再開（リングの色が蹴るチーム）
   </div>
 </div>
 
@@ -247,6 +248,8 @@
   }
 
   function playerBallCollision(p) {
+    // during a kick-in, only the awarded team may play the ball
+    if (ball.kickInTimer > 0 && ball.kickInFor && p.team !== ball.kickInFor) return;
     const dx = ball.x - p.x, dy = ball.y - p.y;
     const dist = Math.hypot(dx, dy);
     const min = p.r + ball.r;
@@ -257,6 +260,8 @@
       const push = 1.4 + pv * 0.5;
       ball.vx = ball.vx * 0.4 + nx * push + p.vx * 0.3;
       ball.vy = ball.vy * 0.4 + ny * push + p.vy * 0.3;
+      ball.lastTouch = p.team;
+      ball.kickInTimer = 0;
     }
   }
 
@@ -275,11 +280,25 @@
   function updateAI(p, dt, defendGoalX, attackGoalX) {
     const ballDist = Math.hypot(ball.x - p.x, ball.y - p.y);
     let tx, ty, speed;
+
+    // during a kick-in, the team that lost the ball backs off to give space
+    if (ball.kickInTimer > 0 && ball.kickInFor && p.team !== ball.kickInFor && p.role !== 'keeper') {
+      let bx = p.homeX - p.x, by = p.homeY - p.y;
+      const bl = Math.hypot(bx, by);
+      if (bl > 1) { bx /= bl; by /= bl; p.vx = bx * 1.6; p.vy = by * 1.6; }
+      else { p.vx *= 0.7; p.vy *= 0.7; }
+      return;
+    }
+
+    // red (CPU) defends less aggressively than blue
+    const aggr = p.team === 'red' ? 0.68 : 1;
+
     if (p.role === 'keeper') {
       tx = defendGoalX;
       ty = Math.max(goalTop + 10, Math.min(goalBot - 10, ball.y));
-      speed = 1.7;
-      if (ballDist < 90) { tx = ball.x; ty = ball.y; speed = 2.1; }
+      speed = 1.7 * aggr;
+      const rush = p.team === 'red' ? 55 : 90;
+      if (ballDist < rush) { tx = ball.x; ty = ball.y; speed = 2.1 * aggr; }
     } else {
       const mates = (p.team === 'blue' ? blue : red).filter(m => m.role !== 'keeper');
       let nearest = mates[0], nd = Infinity;
@@ -287,17 +306,18 @@
         const d = Math.hypot(ball.x - m.x, ball.y - m.y);
         if (d < nd) { nd = d; nearest = m; }
       }
-      if (nearest === p) {
+      const pressing = nearest === p && (p.team !== 'red' || ballDist < 200);
+      if (pressing) {
         const gx = attackGoalX, gy = H/2;
         let bgx = gx - ball.x, bgy = gy - ball.y;
         const l = Math.hypot(bgx, bgy) || 1; bgx/=l; bgy/=l;
         tx = ball.x - bgx * (p.r + ball.r);
         ty = ball.y - bgy * (p.r + ball.r);
-        speed = 1.9;
+        speed = 1.9 * aggr;
       } else {
         tx = p.homeX + (ball.x - W/2) * 0.15;
         ty = p.homeY * 0.6 + ball.y * 0.4;
-        speed = 1.5;
+        speed = 1.5 * aggr;
       }
     }
     let mx = tx - p.x, my = ty - p.y;
@@ -342,13 +362,26 @@
     resetPositions();
   }
 
+  // Touchline kick-in: dead ball on the line, awarded to the team that did
+  // NOT put it out, with a brief moment of clear space.
+  function doKickIn(x, y) {
+    ball.x = Math.max(WALL + ball.r + 2, Math.min(W - WALL - ball.r - 2, x));
+    ball.y = y;
+    ball.vx = 0; ball.vy = 0;
+    ball.stuck = 0;
+    const offender = ball.lastTouch;
+    ball.kickInFor = offender === 'red' ? 'blue' : (offender === 'blue' ? 'red' : null);
+    ball.kickInTimer = 55;
+  }
+
   function updateBall() {
     ball.x += ball.vx; ball.y += ball.vy;
     ball.vx *= 0.985; ball.vy *= 0.985;
     if (Math.abs(ball.vx) < 0.02) ball.vx = 0;
     if (Math.abs(ball.vy) < 0.02) ball.vy = 0;
-    if (ball.y - ball.r < WALL) { ball.y = WALL + ball.r; ball.vy *= -0.7; }
-    if (ball.y + ball.r > H - WALL) { ball.y = H - WALL - ball.r; ball.vy *= -0.7; }
+    // top / bottom touchlines: ball out -> kick-in from that spot
+    if (ball.y - ball.r < WALL) { doKickIn(ball.x, WALL + ball.r + 1); }
+    else if (ball.y + ball.r > H - WALL) { doKickIn(ball.x, H - WALL - ball.r - 1); }
     const inGoalBand = ball.y > goalTop && ball.y < goalBot;
     if (ball.x - ball.r < WALL && !inGoalBand) { ball.x = WALL + ball.r; ball.vx *= -0.7; }
     if (ball.x + ball.r > W - WALL && !inGoalBand) { ball.x = W - WALL - ball.r; ball.vx *= -0.7; }
@@ -377,6 +410,7 @@
     state.lastTs = ts;
     if (state.celebrate > 0) { state.celebrate--; draw(); requestAnimationFrame(tick); return; }
     tickClock(dt);
+    if (ball.kickInTimer > 0) ball.kickInTimer--;
     updateUser();
     for (const p of blue) if (!p.isUser) updateAI(p, dt, WALL + 20, W - WALL - 20);
     for (const p of red) updateAI(p, dt, W - WALL - 20, WALL + 20);
@@ -445,6 +479,13 @@
     drawNet(W - WALL, goalTop, 18, GOAL_H);
     for (const p of [...blue, ...red]) drawPlayer(p);
     drawBall();
+    if (ball.kickInTimer > 0 && ball.kickInFor) {
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r + 8, 0, Math.PI*2);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = ball.kickInFor === 'blue' ? '#5aa9ff' : '#ff6b6b';
+      ctx.stroke();
+    }
     if (kickCharge > 0.02 && user) {
       ctx.fillStyle = 'rgba(0,0,0,0.4)';
       ctx.fillRect(user.x - 20, user.y - 30, 40, 6);
