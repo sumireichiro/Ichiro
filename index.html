@@ -3,16 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>サッカーゲーム</title>
+<title>サッカーゲーム 3D</title>
 <style>
-  :root {
-    --grass1: #2f8f3e;
-    --grass2: #37a047;
-  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
-    background: #0d1b0f;
+    background: #0a1410;
     color: #f0f0f0;
     display: flex;
     flex-direction: column;
@@ -21,22 +17,12 @@
     padding: 16px;
     user-select: none;
   }
-  h1 {
-    font-size: 1.5rem;
-    margin-bottom: 4px;
-    letter-spacing: 0.05em;
-  }
+  h1 { font-size: 1.5rem; margin-bottom: 4px; letter-spacing: 0.05em; }
   .sub { color: #9fd6a6; font-size: 0.8rem; margin-bottom: 12px; }
   .scoreboard {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    background: #14251a;
-    border: 1px solid #2c4a34;
-    border-radius: 12px;
-    padding: 10px 24px;
-    margin-bottom: 12px;
-    font-variant-numeric: tabular-nums;
+    display: flex; align-items: center; gap: 24px;
+    background: #14251a; border: 1px solid #2c4a34; border-radius: 12px;
+    padding: 10px 24px; margin-bottom: 12px; font-variant-numeric: tabular-nums;
   }
   .team { display: flex; flex-direction: column; align-items: center; }
   .team .name { font-size: 0.75rem; opacity: 0.8; }
@@ -45,94 +31,55 @@
   .red  { color: #ff6b6b; }
   .clock { font-size: 1.4rem; font-weight: 600; min-width: 70px; text-align: center; }
   canvas {
-    background: var(--grass1);
-    border-radius: 8px;
+    background: #0a1410; border-radius: 8px;
     box-shadow: 0 8px 30px rgba(0,0,0,0.5);
-    max-width: 100%;
-    height: auto;
-    touch-action: none;
+    max-width: 100%; height: auto; touch-action: none;
   }
-  .controls {
-    display: flex;
-    gap: 16px;
-    margin-top: 14px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
+  .controls { display: flex; gap: 16px; margin-top: 14px; flex-wrap: wrap; justify-content: center; }
   .hint {
-    background: #14251a;
-    border: 1px solid #2c4a34;
-    border-radius: 10px;
-    padding: 10px 16px;
-    font-size: 0.8rem;
-    line-height: 1.6;
-    max-width: 520px;
+    background: #14251a; border: 1px solid #2c4a34; border-radius: 10px;
+    padding: 10px 16px; font-size: 0.8rem; line-height: 1.6; max-width: 560px;
   }
-  kbd {
-    background: #2c4a34;
-    border-radius: 4px;
-    padding: 1px 6px;
-    font-family: monospace;
-    font-size: 0.75rem;
-  }
+  kbd { background: #2c4a34; border-radius: 4px; padding: 1px 6px; font-family: monospace; font-size: 0.75rem; }
   button {
-    background: #37a047;
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 20px;
-    font-size: 0.95rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s;
+    background: #37a047; color: #fff; border: none; border-radius: 8px;
+    padding: 12px 24px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.15s;
   }
   button:hover { background: #45b856; }
+  button:focus-visible { outline: 3px solid #ffd54a; outline-offset: 2px; }
   .overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(5,15,8,0.82);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    text-align: center;
-    padding: 24px;
+    position: fixed; inset: 0; background: rgba(5,15,8,0.82);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; text-align: center; padding: 24px; z-index: 10;
   }
   .overlay h2 { font-size: 2rem; }
   .overlay.hidden { display: none; }
 </style>
 </head>
 <body>
-  <h1>⚽ サッカーゲーム</h1>
+  <h1>⚽ サッカーゲーム 3D</h1>
   <div class="sub">青チーム（あなた） vs 赤チーム（CPU）</div>
 
   <div class="scoreboard">
-    <div class="team">
-      <span class="name blue">BLUE</span>
-      <span class="score blue" id="scoreBlue">0</span>
-    </div>
+    <div class="team"><span class="name blue">BLUE</span><span class="score blue" id="scoreBlue">0</span></div>
     <div class="clock" id="clock">2:00</div>
-    <div class="team">
-      <span class="name red">RED</span>
-      <span class="score red" id="scoreRed">0</span>
-    </div>
+    <div class="team"><span class="name red">RED</span><span class="score red" id="scoreRed">0</span></div>
   </div>
 
-  <canvas id="game" width="800" height="500"></canvas>
+  <canvas id="game" width="860" height="580"></canvas>
 
   <div class="controls">
     <div class="hint">
       <strong>操作方法</strong><br>
       移動: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> または <kbd>矢印キー</kbd><br>
-      シュート／パス: <kbd>Space</kbd>（長く押すほど強く蹴る）<br>
-      スマホ: 画面ドラッグで移動、指を離すとシュート（長く触れているほど強い）<br>
-      上下のラインを割ると、その地点から相手ボールのキックインで再開
+      シュート／パス: <kbd>Space</kbd>（長く押すほど強く、浮き球に）<br>
+      スマホ: 画面ドラッグで移動、指を離すとシュート<br>
+      ボールに近づくと足元にキープ。上下のラインを割ると相手ボールのキックインで再開。
     </div>
   </div>
 
   <div class="overlay" id="overlay">
-    <h2 id="overlayTitle">⚽ サッカーゲーム</h2>
+    <h2 id="overlayTitle">⚽ サッカーゲーム 3D</h2>
     <p id="overlaySub">試合は2分間。より多くゴールを決めよう！</p>
     <button id="startBtn">キックオフ！</button>
   </div>
@@ -141,13 +88,34 @@
 (() => {
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height;
+  const CW = canvas.width, CH = canvas.height;   // canvas (screen) size
 
-  // Field geometry
-  const WALL = 30;               // margin from canvas edge to field line
-  const GOAL_H = 150;            // goal mouth height
-  const goalTop = (H - GOAL_H) / 2;
-  const goalBot = (H + GOAL_H) / 2;
+  // Logical field dimensions (game logic lives entirely in field coords)
+  const FW = 800, FH = 500;
+  const WALL = 30;
+  const GOAL_H = 150;
+  const goalTop = (FH - GOAL_H) / 2;
+  const goalBot = (FH + GOAL_H) / 2;
+  const GHEIGHT = 46;   // goal height in field units
+
+  // ---- Pseudo-3D perspective projection ------------------------------
+  // Field point (fx, fy, fz) -> screen (x, y). fy: 0 = far, FH = near.
+  const PM = 1.15, YFAR = 82, YNEAR = CH - 26, SMIN = 0.58, SMAX = 1.06;
+  function project(fx, fy, fz) {
+    const u = fy / FH;
+    const vp = u / (1 + PM - u * PM);
+    const sh = SMIN + (SMAX - SMIN) * vp;
+    const x = CW / 2 + (fx - FW / 2) * sh;
+    const y = (YFAR + (YNEAR - YFAR) * vp) - (fz || 0) * sh;
+    return { x, y, s: sh };
+  }
+  function unproject(sx, sy) {
+    let vp = (sy - YFAR) / (YNEAR - YFAR);
+    vp = Math.max(0, Math.min(1, vp));
+    const u = vp * (1 + PM) / (1 + vp * PM);
+    const sh = SMIN + (SMAX - SMIN) * vp;
+    return { x: FW / 2 + (sx - CW / 2) / sh, y: u * FH };
+  }
 
   const scoreBlueEl = document.getElementById('scoreBlue');
   const scoreRedEl  = document.getElementById('scoreRed');
@@ -157,56 +125,45 @@
   const overlaySub  = document.getElementById('overlaySub');
   const startBtn    = document.getElementById('startBtn');
 
-  const MATCH_TIME = 120; // seconds
+  const MATCH_TIME = 120;
 
   const state = {
-    running: false,
-    scoreBlue: 0,
-    scoreRed: 0,
-    time: MATCH_TIME,
-    lastTs: 0,
-    kickCooldown: 0,
-    celebrate: 0,       // frames left of goal celebration pause
-    celebrateText: '',
+    running: false, scoreBlue: 0, scoreRed: 0, time: MATCH_TIME,
+    lastTs: 0, celebrate: 0, celebrateText: '',
   };
 
-  // Entities ------------------------------------------------------------
-  const ball = { x: W/2, y: H/2, vx: 0, vy: 0, r: 9 };
+  const ball = { x: FW/2, y: FH/2, z: 0, vx: 0, vy: 0, vz: 0, r: 9,
+                 stuck: 0, kickInTimer: 0, kickInFor: null, kickLock: 0, lastTouch: null };
 
   function makePlayer(x, y, team, isUser=false, role='field') {
     return { x, y, vx: 0, vy: 0, r: 14, team, isUser, role, homeX: x, homeY: y };
   }
 
-  // Blue team (user controls one outfield player, plus a keeper + teammate)
-  let blue = [];
-  let red = [];
-  let user; // the player the human controls
+  let blue = [], red = [], user;
 
   function resetTeams() {
     blue = [
-      makePlayer(WALL + 30, H/2, 'blue', false, 'keeper'),
-      makePlayer(W*0.30, H*0.30, 'blue', true, 'field'),
-      makePlayer(W*0.30, H*0.70, 'blue', false, 'field'),
+      makePlayer(WALL + 30, FH/2, 'blue', false, 'keeper'),
+      makePlayer(FW*0.30, FH*0.30, 'blue', true, 'field'),
+      makePlayer(FW*0.30, FH*0.70, 'blue', false, 'field'),
     ];
     red = [
-      makePlayer(W - WALL - 30, H/2, 'red', false, 'keeper'),
-      makePlayer(W*0.70, H*0.30, 'red', false, 'field'),
-      makePlayer(W*0.70, H*0.70, 'red', false, 'field'),
+      makePlayer(FW - WALL - 30, FH/2, 'red', false, 'keeper'),
+      makePlayer(FW*0.70, FH*0.30, 'red', false, 'field'),
+      makePlayer(FW*0.70, FH*0.70, 'red', false, 'field'),
     ];
     user = blue[1];
   }
 
-  function resetPositions(towardBlue) {
-    for (const p of [...blue, ...red]) {
-      p.x = p.homeX; p.y = p.homeY; p.vx = 0; p.vy = 0;
-    }
-    ball.x = W/2; ball.y = H/2; ball.vx = 0; ball.vy = 0;
+  function resetPositions() {
+    for (const p of [...blue, ...red]) { p.x = p.homeX; p.y = p.homeY; p.vx = 0; p.vy = 0; }
+    ball.x = FW/2; ball.y = FH/2; ball.z = 0; ball.vx = 0; ball.vy = 0; ball.vz = 0;
+    ball.kickInTimer = 0; ball.kickInFor = null; ball.kickLock = 0;
   }
 
-  // Input ---------------------------------------------------------------
+  // ---- Input ---------------------------------------------------------
   const keys = {};
-  let kickCharge = 0;
-  let spaceDown = false;
+  let kickCharge = 0, spaceDown = false;
 
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
@@ -217,74 +174,51 @@
   window.addEventListener('keyup', e => {
     const k = e.key.toLowerCase();
     keys[k] = false;
-    if (e.key === ' ' || e.code === 'Space') {
-      releaseKick();
-      spaceDown = false;
-    }
+    if (e.key === ' ' || e.code === 'Space') { releaseKick(); spaceDown = false; }
   });
 
-  // Touch controls
   let touchActive = false, touchTarget = null;
-  canvas.addEventListener('touchstart', e => {
-    e.preventDefault();
-    touchActive = true;
-    updateTouch(e);
-  }, {passive:false});
-  canvas.addEventListener('touchmove', e => {
-    e.preventDefault();
-    updateTouch(e);
-  }, {passive:false});
-  canvas.addEventListener('touchend', e => {
-    e.preventDefault();
-    touchActive = false;
-    touchTarget = null;
-    // release: shoot with power built up while holding
-    releaseKick();
-  }, {passive:false});
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); touchActive = true; updateTouch(e); }, {passive:false});
+  canvas.addEventListener('touchmove',  e => { e.preventDefault(); updateTouch(e); }, {passive:false});
+  canvas.addEventListener('touchend',   e => { e.preventDefault(); touchActive = false; touchTarget = null; releaseKick(); }, {passive:false});
 
   function updateTouch(e) {
     const rect = canvas.getBoundingClientRect();
     const t = e.touches[0];
     if (!t) return;
-    const scaleX = W / rect.width, scaleY = H / rect.height;
-    touchTarget = {
-      x: (t.clientX - rect.left) * scaleX,
-      y: (t.clientY - rect.top) * scaleY,
-    };
+    const cx = (t.clientX - rect.left) * (CW / rect.width);
+    const cy = (t.clientY - rect.top)  * (CH / rect.height);
+    touchTarget = unproject(cx, cy);
   }
 
   function releaseKick() {
     if (!user) return;
     const dx = ball.x - user.x, dy = ball.y - user.y;
     const dist = Math.hypot(dx, dy);
-    if (dist < user.r + ball.r + 8) {
+    if (dist < user.r + ball.r + 10) {
       const power = 3 + kickCharge * 13;
-      let dirx, diry;
-      // aim toward the opponent goal by default, blended with movement
-      const goalX = W - WALL, goalY = H/2;
+      const goalX = FW - WALL, goalY = FH/2;
       let ax = goalX - ball.x, ay = goalY - ball.y;
-      const aLen = Math.hypot(ax, ay) || 1;
-      ax /= aLen; ay /= aLen;
-      // blend with current player heading if moving
+      const aLen = Math.hypot(ax, ay) || 1; ax /= aLen; ay /= aLen;
       const mv = Math.hypot(user.vx, user.vy);
       if (mv > 0.5) {
         ax = ax*0.4 + (user.vx/mv)*0.6;
         ay = ay*0.4 + (user.vy/mv)*0.6;
         const l = Math.hypot(ax, ay) || 1; ax/=l; ay/=l;
       }
-      ball.vx = ax * power;
-      ball.vy = ay * power;
-      ball.kickLock = 16; // let the ball fly free before dribble control re-grabs it
+      ball.vx = ax * power; ball.vy = ay * power;
+      ball.vz = 1.4 + kickCharge * 4.2;   // loft: harder kicks fly higher
+      ball.kickLock = 16;
     }
     kickCharge = 0;
   }
 
-  // Dribble: while the user is near the ball, keep it glued just ahead of them
-  // so possession is easy to hold. Skipped briefly after a kick (kickLock).
+  // Dribble: keep the ball glued just ahead of the user for easy possession
   function userDribble() {
     if (!user) return;
     if (ball.kickLock > 0) return;
     if (ball.kickInTimer > 0 && ball.kickInFor && ball.kickInFor !== user.team) return;
+    if (ball.z > 6) return;   // can't control a high ball
     const dx = ball.x - user.x, dy = ball.y - user.y;
     const dist = Math.hypot(dx, dy);
     const control = user.r + ball.r + 16;
@@ -295,42 +229,39 @@
       else { const dl = dist || 1; fx = dx / dl; fy = dy / dl; }
       const off = user.r + ball.r + 2;
       const tx = user.x + fx * off, ty = user.y + fy * off;
-      // ease the ball toward the dribble point and damp it (sticky control)
       ball.vx = (ball.vx + (tx - ball.x) * 0.35) * 0.55;
       ball.vy = (ball.vy + (ty - ball.y) * 0.35) * 0.55;
+      ball.z = 0; ball.vz = 0;
       ball.lastTouch = 'blue';
       if (ball.kickInFor === 'blue') ball.kickInTimer = 0;
     }
   }
 
-  // Physics helpers -----------------------------------------------------
+  // ---- Physics -------------------------------------------------------
   function clampPlayer(p) {
-    const minX = WALL + p.r, maxX = W - WALL - p.r;
-    const minY = WALL + p.r, maxY = H - WALL - p.r;
-    if (p.x < minX) { p.x = minX; }
-    if (p.x > maxX) { p.x = maxX; }
-    if (p.y < minY) { p.y = minY; }
-    if (p.y > maxY) { p.y = maxY; }
+    const minX = WALL + p.r, maxX = FW - WALL - p.r;
+    const minY = WALL + p.r, maxY = FH - WALL - p.r;
+    if (p.x < minX) p.x = minX;
+    if (p.x > maxX) p.x = maxX;
+    if (p.y < minY) p.y = minY;
+    if (p.y > maxY) p.y = maxY;
   }
 
   function playerBallCollision(p) {
-    // during a kick-in, only the awarded team may play the ball
     if (ball.kickInTimer > 0 && ball.kickInFor && p.team !== ball.kickInFor) return;
+    if (ball.z > p.r) return;   // ball is over the player's head
     const dx = ball.x - p.x, dy = ball.y - p.y;
     const dist = Math.hypot(dx, dy);
     const min = p.r + ball.r;
     if (dist < min && dist > 0) {
       const nx = dx / dist, ny = dy / dist;
-      // push ball out
-      ball.x = p.x + nx * min;
-      ball.y = p.y + ny * min;
-      // transfer some player momentum + dribble push
+      ball.x = p.x + nx * min; ball.y = p.y + ny * min;
       const pv = Math.hypot(p.vx, p.vy);
       const push = 1.4 + pv * 0.5;
       ball.vx = ball.vx * 0.4 + nx * push + p.vx * 0.3;
       ball.vy = ball.vy * 0.4 + ny * push + p.vy * 0.3;
       ball.lastTouch = p.team;
-      ball.kickInTimer = 0; // ball played, kick-in over
+      ball.kickInTimer = 0;
     }
   }
 
@@ -346,13 +277,11 @@
     }
   }
 
-  // AI ------------------------------------------------------------------
+  // ---- AI ------------------------------------------------------------
   function updateAI(p, dt, defendGoalX, attackGoalX) {
-    const toBallX = ball.x - p.x, toBallY = ball.y - p.y;
-    const ballDist = Math.hypot(toBallX, toBallY);
+    const ballDist = Math.hypot(ball.x - p.x, ball.y - p.y);
     let tx, ty, speed;
 
-    // during a kick-in, the team that lost the ball backs off to give space
     if (ball.kickInTimer > 0 && ball.kickInFor && p.team !== ball.kickInFor && p.role !== 'keeper') {
       let bx = p.homeX - p.x, by = p.homeY - p.y;
       const bl = Math.hypot(bx, by);
@@ -361,39 +290,31 @@
       return;
     }
 
-    // red (CPU) defends less aggressively than blue
-    const aggr = p.team === 'red' ? 0.68 : 1;
+    const aggr = p.team === 'red' ? 0.68 : 1;   // red (CPU) defends less aggressively
 
     if (p.role === 'keeper') {
-      // stay on goal line, track ball vertically
       tx = defendGoalX;
       ty = Math.max(goalTop + 10, Math.min(goalBot - 10, ball.y));
       speed = 1.7 * aggr;
-      // if ball very close, rush it (red keeper commits less)
       const rush = p.team === 'red' ? 55 : 90;
       if (ballDist < rush) { tx = ball.x; ty = ball.y; speed = 2.1 * aggr; }
     } else {
-      // decide who chases: nearest teammate to ball chases, others hold shape
       const mates = (p.team === 'blue' ? blue : red).filter(m => m.role !== 'keeper');
       let nearest = mates[0], nd = Infinity;
       for (const m of mates) {
         const d = Math.hypot(ball.x - m.x, ball.y - m.y);
         if (d < nd) { nd = d; nearest = m; }
       }
-      // red only presses when the ball is fairly close; otherwise holds shape
       const pressing = nearest === p && (p.team !== 'red' || ballDist < 200);
       if (pressing) {
-        // chase and aim to push ball toward attack goal
-        const gx = attackGoalX, gy = H/2;
+        const gx = attackGoalX, gy = FH/2;
         let bgx = gx - ball.x, bgy = gy - ball.y;
         const l = Math.hypot(bgx, bgy) || 1; bgx/=l; bgy/=l;
-        // approach point slightly behind ball relative to goal
         tx = ball.x - bgx * (p.r + ball.r);
         ty = ball.y - bgy * (p.r + ball.r);
         speed = 1.9 * aggr;
       } else {
-        // hold formation, drift toward ball's vertical position a bit
-        tx = p.homeX + (ball.x - W/2) * 0.15;
+        tx = p.homeX + (ball.x - FW/2) * 0.15;
         ty = p.homeY * 0.6 + ball.y * 0.4;
         speed = 1.5 * aggr;
       }
@@ -401,16 +322,10 @@
 
     let mx = tx - p.x, my = ty - p.y;
     const ml = Math.hypot(mx, my);
-    if (ml > 1) {
-      mx /= ml; my /= ml;
-      p.vx = mx * speed;
-      p.vy = my * speed;
-    } else {
-      p.vx *= 0.7; p.vy *= 0.7;
-    }
+    if (ml > 1) { mx /= ml; my /= ml; p.vx = mx * speed; p.vy = my * speed; }
+    else { p.vx *= 0.7; p.vy *= 0.7; }
   }
 
-  // User movement -------------------------------------------------------
   function updateUser() {
     const sp = 2.1;
     let mx = 0, my = 0;
@@ -418,43 +333,28 @@
     if (keys['s'] || keys['arrowdown']) my += 1;
     if (keys['a'] || keys['arrowleft']) mx -= 1;
     if (keys['d'] || keys['arrowright']) mx += 1;
-
     if (touchActive && touchTarget) {
       const dx = touchTarget.x - user.x, dy = touchTarget.y - user.y;
       const d = Math.hypot(dx, dy);
       if (d > user.r) { mx = dx/d; my = dy/d; }
     }
-
     const l = Math.hypot(mx, my);
-    if (l > 0) {
-      mx /= l; my /= l;
-      user.vx = mx * sp;
-      user.vy = my * sp;
-    } else {
-      user.vx *= 0.6; user.vy *= 0.6;
-    }
-
-    // charge while holding Space (keyboard) or touching the field
+    if (l > 0) { mx /= l; my /= l; user.vx = mx * sp; user.vy = my * sp; }
+    else { user.vx *= 0.6; user.vy *= 0.6; }
     if (spaceDown || touchActive) kickCharge = Math.min(1, kickCharge + 0.022);
   }
 
-  // Goal detection ------------------------------------------------------
   function checkGoal() {
-    // left goal (blue defends left) -> red scores
+    if (ball.z > GHEIGHT) return;   // over the crossbar, no goal
     if (ball.x - ball.r < WALL && ball.y > goalTop && ball.y < goalBot) {
-      state.scoreRed++;
-      onGoal('RED', 'red');
-      return;
+      state.scoreRed++; onGoal('red'); return;
     }
-    // right goal -> blue scores
-    if (ball.x + ball.r > W - WALL && ball.y > goalTop && ball.y < goalBot) {
-      state.scoreBlue++;
-      onGoal('BLUE', 'blue');
-      return;
+    if (ball.x + ball.r > FW - WALL && ball.y > goalTop && ball.y < goalBot) {
+      state.scoreBlue++; onGoal('blue'); return;
     }
   }
 
-  function onGoal(name, team) {
+  function onGoal(team) {
     scoreBlueEl.textContent = state.scoreBlue;
     scoreRedEl.textContent = state.scoreRed;
     state.celebrate = 90;
@@ -462,86 +362,79 @@
     resetPositions();
   }
 
-  // Touchline kick-in: place a dead ball on the line and award it to the
-  // team that did NOT put it out. That team gets a moment of clear space.
+  // Touchline kick-in
   function doKickIn(x, y) {
-    ball.x = Math.max(WALL + ball.r + 2, Math.min(W - WALL - ball.r - 2, x));
-    ball.y = y;
-    ball.vx = 0; ball.vy = 0;
-    ball.stuck = 0;
+    ball.x = Math.max(WALL + ball.r + 2, Math.min(FW - WALL - ball.r - 2, x));
+    ball.y = y; ball.z = 0;
+    ball.vx = 0; ball.vy = 0; ball.vz = 0; ball.stuck = 0;
     const offender = ball.lastTouch;
     ball.kickInFor = offender === 'red' ? 'blue' : (offender === 'blue' ? 'red' : null);
     ball.kickInTimer = 55;
   }
 
-  // Ball update ---------------------------------------------------------
   function updateBall() {
-    ball.x += ball.vx;
-    ball.y += ball.vy;
-    // friction
-    ball.vx *= 0.985;
-    ball.vy *= 0.985;
-    if (Math.abs(ball.vx) < 0.02) ball.vx = 0;
-    if (Math.abs(ball.vy) < 0.02) ball.vy = 0;
+    ball.x += ball.vx; ball.y += ball.vy;
 
-    // top / bottom touchlines: ball out -> dead ball, kick-in from that spot
+    // height (arc + gravity + bounce)
+    ball.z += ball.vz;
+    if (ball.z > 0) ball.vz -= 0.42;
+    if (ball.z <= 0) {
+      ball.z = 0;
+      if (ball.vz < -0.6) { ball.vz *= -0.45; ball.vx *= 0.86; ball.vy *= 0.86; }
+      else ball.vz = 0;
+    }
+    // ground friction (only when rolling)
+    if (ball.z <= 0.5) {
+      ball.vx *= 0.985; ball.vy *= 0.985;
+      if (Math.abs(ball.vx) < 0.02) ball.vx = 0;
+      if (Math.abs(ball.vy) < 0.02) ball.vy = 0;
+    }
+
+    // top / bottom touchlines -> kick-in
     if (ball.y - ball.r < WALL) { doKickIn(ball.x, WALL + ball.r + 1); }
-    else if (ball.y + ball.r > H - WALL) { doKickIn(ball.x, H - WALL - ball.r - 1); }
+    else if (ball.y + ball.r > FH - WALL) { doKickIn(ball.x, FH - WALL - ball.r - 1); }
 
     // left / right walls (except goal mouth)
     const inGoalBand = ball.y > goalTop && ball.y < goalBot;
     if (ball.x - ball.r < WALL && !inGoalBand) { ball.x = WALL + ball.r; ball.vx *= -0.7; }
-    if (ball.x + ball.r > W - WALL && !inGoalBand) { ball.x = W - WALL - ball.r; ball.vx *= -0.7; }
+    if (ball.x + ball.r > FW - WALL && !inGoalBand) { ball.x = FW - WALL - ball.r; ball.vx *= -0.7; }
 
-    // anti-stuck: if the ball lingers slow against an edge, nudge it back into play
+    // anti-stuck: nudge a slow ball lingering against an edge back into play
     const speed = Math.hypot(ball.vx, ball.vy);
-    const nearEdge = ball.x < WALL + 45 || ball.x > W - WALL - 45 ||
-                     ball.y < WALL + 45 || ball.y > H - WALL - 45;
-    if (speed < 0.6 && nearEdge) {
+    const nearEdge = ball.x < WALL + 45 || ball.x > FW - WALL - 45 ||
+                     ball.y < WALL + 45 || ball.y > FH - WALL - 45;
+    if (speed < 0.6 && ball.z <= 0.5 && nearEdge) {
       ball.stuck = (ball.stuck || 0) + 1;
       if (ball.stuck > 70) {
-        let cx = W/2 - ball.x, cy = H/2 - ball.y;
+        let cx = FW/2 - ball.x, cy = FH/2 - ball.y;
         const l = Math.hypot(cx, cy) || 1;
-        ball.vx += (cx / l) * 2.8;
-        ball.vy += (cy / l) * 2.8;
+        ball.vx += (cx / l) * 2.8; ball.vy += (cy / l) * 2.8;
         ball.stuck = 0;
       }
-    } else {
-      ball.stuck = 0;
-    }
+    } else ball.stuck = 0;
   }
 
-  // Main loop -----------------------------------------------------------
+  // ---- Main loop -----------------------------------------------------
   function tick(ts) {
     if (!state.running) return;
     const dt = Math.min(50, ts - state.lastTs) / 16.67;
     state.lastTs = ts;
 
-    if (state.celebrate > 0) {
-      state.celebrate--;
-      draw();
-      requestAnimationFrame(tick);
-      return;
-    }
+    if (state.celebrate > 0) { state.celebrate--; draw(); requestAnimationFrame(tick); return; }
 
     tickClock(dt);
     if (ball.kickInTimer > 0) ball.kickInTimer--;
     if (ball.kickLock > 0) ball.kickLock--;
 
     updateUser();
-    for (const p of blue) if (!p.isUser) updateAI(p, dt, WALL + 20, W - WALL - 20);
-    for (const p of red) updateAI(p, dt, W - WALL - 20, WALL + 20);
+    for (const p of blue) if (!p.isUser) updateAI(p, dt, WALL + 20, FW - WALL - 20);
+    for (const p of red) updateAI(p, dt, FW - WALL - 20, WALL + 20);
 
-    for (const p of [...blue, ...red]) {
-      p.x += p.vx; p.y += p.vy;
-      clampPlayer(p);
-    }
-    // player-player collisions
+    for (const p of [...blue, ...red]) { p.x += p.vx; p.y += p.vy; clampPlayer(p); }
     const all = [...blue, ...red];
     for (let i = 0; i < all.length; i++)
       for (let j = i+1; j < all.length; j++)
         playersCollision(all[i], all[j]);
-
     for (const p of all) if (!p.isUser) playerBallCollision(p);
     userDribble();
 
@@ -554,16 +447,12 @@
 
   let clockAcc = 0;
   function tickClock(dt) {
-    clockAcc += dt / 60; // dt is in ~frames(60fps); /60 => seconds
+    clockAcc += dt / 60;
     if (clockAcc >= 1) {
       const whole = Math.floor(clockAcc);
       clockAcc -= whole;
       state.time -= whole;
-      if (state.time <= 0) {
-        state.time = 0;
-        endMatch();
-        return;
-      }
+      if (state.time <= 0) { state.time = 0; endMatch(); return; }
       updateClockDisplay();
     }
   }
@@ -576,106 +465,17 @@
 
   function endMatch() {
     state.running = false;
-    let title, sub;
-    if (state.scoreBlue > state.scoreRed) {
-      title = '🏆 BLUE の勝利！';
-    } else if (state.scoreRed > state.scoreBlue) {
-      title = '😞 RED の勝利…';
-    } else {
-      title = '🤝 引き分け';
-    }
-    sub = `最終スコア  BLUE ${state.scoreBlue} - ${state.scoreRed} RED`;
+    let title;
+    if (state.scoreBlue > state.scoreRed) title = '🏆 BLUE の勝利！';
+    else if (state.scoreRed > state.scoreBlue) title = '😞 RED の勝利…';
+    else title = '🤝 引き分け';
     overlayTitle.textContent = title;
-    overlaySub.textContent = sub;
+    overlaySub.textContent = `最終スコア  BLUE ${state.scoreBlue} - ${state.scoreRed} RED`;
     startBtn.textContent = 'もう一度プレイ';
     overlay.classList.remove('hidden');
   }
 
-  // Rendering -----------------------------------------------------------
-  function draw() {
-    // grass stripes
-    const stripes = 10;
-    for (let i = 0; i < stripes; i++) {
-      ctx.fillStyle = i % 2 === 0 ? '#2f8f3e' : '#37a047';
-      ctx.fillRect(i * (W/stripes), 0, W/stripes, H);
-    }
-
-    // field lines
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(WALL, WALL, W - 2*WALL, H - 2*WALL);
-    // halfway line
-    ctx.beginPath();
-    ctx.moveTo(W/2, WALL); ctx.lineTo(W/2, H - WALL); ctx.stroke();
-    // center circle
-    ctx.beginPath();
-    ctx.arc(W/2, H/2, 60, 0, Math.PI*2); ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(W/2, H/2, 3, 0, Math.PI*2); ctx.fillStyle='rgba(255,255,255,0.7)'; ctx.fill();
-
-    // penalty boxes
-    const boxW = 70, boxH = 220;
-    ctx.strokeRect(WALL, (H-boxH)/2, boxW, boxH);
-    ctx.strokeRect(W - WALL - boxW, (H-boxH)/2, boxW, boxH);
-
-    // goals
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#ffffff';
-    ctx.beginPath(); ctx.moveTo(WALL, goalTop); ctx.lineTo(WALL, goalBot); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(W-WALL, goalTop); ctx.lineTo(W-WALL, goalBot); ctx.stroke();
-    // goal nets (little box outside)
-    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-    ctx.lineWidth = 1.5;
-    drawNet(WALL - 18, goalTop, 18, GOAL_H, true);
-    drawNet(W - WALL, goalTop, 18, GOAL_H, false);
-
-    // players
-    for (const p of [...blue, ...red]) drawPlayer(p);
-
-    // ball
-    drawBall();
-
-    // kick-in indicator ring (colored by the team taking the kick)
-    if (ball.kickInTimer > 0 && ball.kickInFor) {
-      ctx.beginPath();
-      ctx.arc(ball.x, ball.y, ball.r + 8, 0, Math.PI*2);
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = ball.kickInFor === 'blue' ? '#5aa9ff' : '#ff6b6b';
-      ctx.stroke();
-    }
-
-    // charge meter above user
-    if (kickCharge > 0.02 && user) {
-      ctx.fillStyle = 'rgba(0,0,0,0.4)';
-      ctx.fillRect(user.x - 20, user.y - 30, 40, 6);
-      ctx.fillStyle = '#ffd54a';
-      ctx.fillRect(user.x - 20, user.y - 30, 40 * kickCharge, 6);
-    }
-
-    // celebration banner
-    if (state.celebrate > 0) {
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
-      ctx.fillRect(0, H/2 - 40, W, 80);
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 40px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(state.celebrateText, W/2, H/2);
-    }
-  }
-
-  function drawNet(x, y, w, h, left) {
-    ctx.strokeRect(x, y, w, h);
-    for (let i = 1; i < 4; i++) {
-      ctx.beginPath();
-      ctx.moveTo(x + (w/4)*i, y); ctx.lineTo(x + (w/4)*i, y+h); ctx.stroke();
-    }
-    for (let i = 1; i < 8; i++) {
-      ctx.beginPath();
-      ctx.moveTo(x, y + (h/8)*i); ctx.lineTo(x+w, y + (h/8)*i); ctx.stroke();
-    }
-  }
-
+  // ---- Rendering (pseudo-3D) -----------------------------------------
   function playerColor(p) {
     return p.team === 'blue'
       ? (p.role === 'keeper' ? '#2e6fbf' : '#4a90e2')
@@ -692,86 +492,180 @@
     ctx.closePath();
   }
 
-  function drawPlayer(p) {
-    const x = p.x, y = p.y, r = p.r;
-    const jersey = playerColor(p);
+  function segment(A, B) {
+    const a = project(A[0], A[1], 0), b = project(B[0], B[1], 0);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  function polyLine(pts, close) {
+    ctx.beginPath();
+    pts.forEach((p, i) => { const q = project(p[0], p[1], 0); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
+    if (close) ctx.closePath();
+    ctx.stroke();
+  }
+  function ellipseField(cx, cy, rx, ry) {
+    ctx.beginPath();
+    const seg = 30;
+    for (let i = 0; i <= seg; i++) {
+      const t = i / seg * Math.PI * 2;
+      const q = project(cx + Math.cos(t) * rx, cy + Math.sin(t) * ry, 0);
+      i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
+    }
+    ctx.stroke();
+  }
+  function lerpP(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
+
+  function drawPitch() {
+    // grass stripes as projected quads
+    const N = 10;
+    for (let i = 0; i < N; i++) {
+      const x0 = i * FW / N, x1 = (i + 1) * FW / N;
+      const a = project(x0, 0, 0), b = project(x1, 0, 0), c = project(x1, FH, 0), d = project(x0, FH, 0);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath();
+      ctx.fillStyle = i % 2 === 0 ? '#2f8f3e' : '#37a047';
+      ctx.fill();
+    }
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 3;
+    polyLine([[WALL,WALL],[FW-WALL,WALL],[FW-WALL,FH-WALL],[WALL,FH-WALL]], true);
+    segment([FW/2, WALL], [FW/2, FH-WALL]);
+    ellipseField(FW/2, FH/2, 60, 60);
+    const boxH = 220, boxW = 70;
+    polyLine([[WALL,(FH-boxH)/2],[WALL+boxW,(FH-boxH)/2],[WALL+boxW,(FH+boxH)/2],[WALL,(FH+boxH)/2]], false);
+    polyLine([[FW-WALL,(FH-boxH)/2],[FW-WALL-boxW,(FH-boxH)/2],[FW-WALL-boxW,(FH+boxH)/2],[FW-WALL,(FH+boxH)/2]], false);
+  }
+
+  function drawGoal(fx) {
+    const topA = project(fx, goalTop, 0), topB = project(fx, goalTop, GHEIGHT);
+    const botA = project(fx, goalBot, 0), botB = project(fx, goalBot, GHEIGHT);
+    // net plane
+    ctx.beginPath();
+    ctx.moveTo(topA.x, topA.y); ctx.lineTo(topB.x, topB.y); ctx.lineTo(botB.x, botB.y); ctx.lineTo(botA.x, botA.y); ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) { const f = i/4; const a = lerpP(topA, botA, f), b = lerpP(topB, botB, f); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+    for (let i = 1; i < 3; i++) { const f = i/3; const a = lerpP(topA, topB, f), b = lerpP(botA, botB, f); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+    // frame
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(topA.x, topA.y); ctx.lineTo(topB.x, topB.y); ctx.lineTo(botB.x, botB.y); ctx.lineTo(botA.x, botA.y); ctx.stroke();
+  }
+
+  function drawPerson(cx, footY, r, jersey, isUser) {
     const skin = '#f1c9a5';
     // shadow
     ctx.beginPath();
-    ctx.ellipse(x, y + r*0.95, r*0.95, r*0.4, 0, 0, Math.PI*2);
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    ctx.fill();
+    ctx.ellipse(cx, footY, r * 1.15, r * 0.45, 0, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fill();
+    const hip = footY - r * 1.4;
+    const shoulder = footY - r * 2.5;
+    const headY = footY - r * 3.05;
     // legs
     ctx.lineCap = 'round';
-    ctx.strokeStyle = '#e6e9ec';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath(); ctx.moveTo(x - r*0.28, y + r*0.45); ctx.lineTo(x - r*0.28, y + r*1.0); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x + r*0.28, y + r*0.45); ctx.lineTo(x + r*0.28, y + r*1.0); ctx.stroke();
-    // arms (jersey sleeves)
-    ctx.strokeStyle = jersey;
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(x - r*0.5, y - r*0.1); ctx.lineTo(x - r*0.92, y + r*0.45); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x + r*0.5, y - r*0.1); ctx.lineTo(x + r*0.92, y + r*0.45); ctx.stroke();
-    // torso (jersey)
+    ctx.strokeStyle = '#e6e9ec'; ctx.lineWidth = Math.max(2, r * 0.3);
+    ctx.beginPath(); ctx.moveTo(cx - r*0.35, hip); ctx.lineTo(cx - r*0.35, footY - r*0.15); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + r*0.35, hip); ctx.lineTo(cx + r*0.35, footY - r*0.15); ctx.stroke();
+    // arms
+    ctx.strokeStyle = jersey; ctx.lineWidth = Math.max(2, r * 0.32);
+    ctx.beginPath(); ctx.moveTo(cx - r*0.6, shoulder + r*0.3); ctx.lineTo(cx - r*1.0, hip); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + r*0.6, shoulder + r*0.3); ctx.lineTo(cx + r*1.0, hip); ctx.stroke();
+    // torso
     ctx.fillStyle = jersey;
-    roundRectPath(x - r*0.6, y - r*0.25, r*1.2, r*0.85, 4);
+    roundRectPath(cx - r*0.7, shoulder, r*1.4, (hip - shoulder), r*0.4);
     ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-    ctx.stroke();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.stroke();
     // head
-    ctx.beginPath();
-    ctx.arc(x, y - r*0.6, r*0.42, 0, Math.PI*2);
-    ctx.fillStyle = skin;
-    ctx.fill();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, headY, r*0.52, 0, Math.PI*2);
+    ctx.fillStyle = skin; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.stroke();
     // user marker (arrow above head)
-    if (p.isUser) {
+    if (isUser) {
       ctx.beginPath();
-      ctx.moveTo(x, y - r*1.55);
-      ctx.lineTo(x - 5, y - r*1.05);
-      ctx.lineTo(x + 5, y - r*1.05);
+      ctx.moveTo(cx, headY - r*1.5);
+      ctx.lineTo(cx - r*0.5, headY - r*0.85);
+      ctx.lineTo(cx + r*0.5, headY - r*0.85);
       ctx.closePath();
-      ctx.fillStyle = '#ffd54a';
-      ctx.fill();
+      ctx.fillStyle = '#ffd54a'; ctx.fill();
     }
   }
 
-  function drawBall() {
-    ctx.beginPath();
-    ctx.ellipse(ball.x, ball.y + ball.r*0.7, ball.r*0.8, ball.r*0.35, 0, 0, Math.PI*2);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = '#333';
-    ctx.stroke();
-    // pentagon dot
-    ctx.beginPath();
-    ctx.arc(ball.x, ball.y, ball.r*0.4, 0, Math.PI*2);
-    ctx.fillStyle = '#333';
-    ctx.fill();
+  function drawPerson3D(p) {
+    const g = project(p.x, p.y, 0);
+    drawPerson(g.x, g.y, p.r * g.s, playerColor(p), p.isUser);
   }
 
-  // Start / restart -----------------------------------------------------
+  function drawBall3D() {
+    const g = project(ball.x, ball.y, 0);
+    const a = project(ball.x, ball.y, ball.z);
+    const br = ball.r * g.s;
+    const shF = Math.max(0.35, 1 - ball.z / 140);
+    // shadow on the ground
+    ctx.beginPath();
+    ctx.ellipse(g.x, g.y, br * shF, br * 0.45 * shF, 0, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(0,0,0,0.30)'; ctx.fill();
+    // ball
+    ctx.beginPath(); ctx.arc(a.x, a.y, br, 0, Math.PI*2);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#333'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(a.x, a.y, br * 0.4, 0, Math.PI*2);
+    ctx.fillStyle = '#333'; ctx.fill();
+  }
+
+  function draw() {
+    // stadium background
+    ctx.fillStyle = '#0a1410';
+    ctx.fillRect(0, 0, CW, CH);
+
+    drawPitch();
+    drawGoal(WALL);
+    drawGoal(FW - WALL);
+
+    // depth-sorted entities (far first)
+    const ents = [];
+    for (const p of [...blue, ...red]) ents.push({ fy: p.y, draw: () => drawPerson3D(p) });
+    ents.push({ fy: ball.y, draw: drawBall3D });
+    ents.sort((a, b) => a.fy - b.fy);
+    for (const e of ents) e.draw();
+
+    // kick-in ring
+    if (ball.kickInTimer > 0 && ball.kickInFor) {
+      const a = project(ball.x, ball.y, ball.z);
+      ctx.beginPath(); ctx.arc(a.x, a.y, ball.r * a.s + 8, 0, Math.PI*2);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = ball.kickInFor === 'blue' ? '#5aa9ff' : '#ff6b6b';
+      ctx.stroke();
+    }
+
+    // charge meter above the user
+    if (kickCharge > 0.02 && user) {
+      const h = project(user.x, user.y, 0);
+      const w = 46 * h.s;
+      const yy = h.y - user.r * 4.0 * h.s;
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(h.x - w/2, yy, w, 6);
+      ctx.fillStyle = '#ffd54a';
+      ctx.fillRect(h.x - w/2, yy, w * kickCharge, 6);
+    }
+
+    // celebration banner
+    if (state.celebrate > 0) {
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(0, CH/2 - 40, CW, 80);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 40px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(state.celebrateText, CW/2, CH/2);
+    }
+  }
+
+  // ---- Start / restart -----------------------------------------------
   function startMatch() {
     state.running = true;
-    state.scoreBlue = 0;
-    state.scoreRed = 0;
-    state.time = MATCH_TIME;
-    state.celebrate = 0;
-    clockAcc = 0;
-    scoreBlueEl.textContent = '0';
-    scoreRedEl.textContent = '0';
+    state.scoreBlue = 0; state.scoreRed = 0; state.time = MATCH_TIME;
+    state.celebrate = 0; clockAcc = 0;
+    scoreBlueEl.textContent = '0'; scoreRedEl.textContent = '0';
     updateClockDisplay();
-    resetTeams();
-    resetPositions();
+    resetTeams(); resetPositions();
     overlay.classList.add('hidden');
     state.lastTs = performance.now();
     requestAnimationFrame(tick);
@@ -779,10 +673,7 @@
 
   startBtn.addEventListener('click', startMatch);
 
-  // initial draw behind overlay
-  resetTeams();
-  resetPositions();
-  draw();
+  resetTeams(); resetPositions(); draw();
 })();
 </script>
 </body>
