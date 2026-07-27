@@ -3,6 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a16">
+<!-- iPad / iPhone のホーム画面に追加してフルスクリーンで遊べるように -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="1/8192">
 <title>1/8192 — きらめきを引くまで終われない運ゲー</title>
 <style>
   :root{
@@ -19,20 +25,31 @@
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
+  html{overscroll-behavior:none}          /* 連打中の引っぱり更新・バウンドを止める */
   body{
     margin:0;
     font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,-apple-system,"Segoe UI",sans-serif;
     color:var(--text);
+    background:var(--bg);
+    min-height:100%;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow-x:hidden;
+    overscroll-behavior:none;
+    touch-action:manipulation;            /* ダブルタップ拡大を無効化（ピンチ拡大は残す） */
+    -webkit-text-size-adjust:100%;
+    -webkit-user-select:none;user-select:none;
+    -webkit-touch-callout:none;           /* 長押しメニューを出さない */
+  }
+  /* iOS Safari では background-attachment:fixed が不安定なので固定レイヤーで敷く */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-1;
     background:
       radial-gradient(900px 600px at 15% -10%, #2b1b56 0%, transparent 60%),
       radial-gradient(800px 500px at 90% 0%, #10375c 0%, transparent 55%),
       linear-gradient(180deg, var(--bg2) 0%, var(--bg) 55%);
-    background-attachment:fixed;
-    min-height:100%;
-    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    overflow-x:hidden;
   }
   .app{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+  .col-a,.col-b{display:contents}         /* 2カラム化するまでは素通し */
 
   header{text-align:center;margin-bottom:16px}
   h1{
@@ -55,7 +72,7 @@
     border-radius:22px;
     padding:26px 18px 20px;
     text-align:center;
-    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
     overflow:hidden;
   }
   #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -109,7 +126,12 @@
 
   /* ---- controls ---- */
   .controls{display:grid;gap:10px;margin-top:6px}
-  button{font-family:inherit;color:inherit;cursor:pointer;border:none}
+  button{
+    font-family:inherit;color:inherit;cursor:pointer;border:none;
+    touch-action:manipulation;-webkit-touch-callout:none;
+    -webkit-user-select:none;user-select:none;
+  }
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   .btn-main{
     width:100%;padding:20px;border-radius:18px;
     font-size:20px;font-weight:800;letter-spacing:.08em;
@@ -139,7 +161,7 @@
   /* ---- log / records ---- */
   section.panel{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
   .panel h2{margin:0 0 10px;font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700}
-  #log{list-style:none;margin:0;padding:0;font-size:13px;max-height:150px;overflow-y:auto}
+  #log{list-style:none;margin:0;padding:0;font-size:13px;max-height:150px;overflow-y:auto;-webkit-overflow-scrolling:touch}
   #log li{padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.08);color:#c7cbf0;line-height:1.5}
   #log li:last-child{border-bottom:none}
   #log .n{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
@@ -185,8 +207,59 @@
   #flash.on{animation:flash .6s ease-out}
   @keyframes flash{0%{opacity:.92}100%{opacity:0}}
 
+  /* ---- iPad 縦（およびタブレット全般）：全体を一回り大きく ---- */
+  @media (min-width:700px){
+    .app{max-width:600px;padding:32px 24px 60px}
+    .orb{width:188px;height:188px;margin-bottom:18px}
+    #creature{font-size:96px}
+    .stage{padding:30px 22px 24px;border-radius:26px}
+    .stats{gap:12px}
+    .stat{padding:14px 8px}
+    .stat dt{font-size:11.5px}
+    .stat dd{font-size:20px}
+    .btn-main{padding:26px;font-size:23px;border-radius:20px}
+    .btn-sub{padding:17px;font-size:15.5px}
+    .speeds button{padding:15px 4px;font-size:14.5px}
+    .mini button{font-size:13px;padding:10px 6px}
+    #log{max-height:200px;font-size:14px}
+    #records{font-size:14.5px}
+    .win-card{max-width:440px;padding:34px 28px}
+    .win-card .emj{font-size:96px}
+    .win-card h2{font-size:31px}
+  }
+  /* ---- iPad 横：2カラムにして、操作系を1画面に収める ---- */
+  @media (min-width:900px) and (orientation:landscape){
+    .app{
+      max-width:1060px;padding:18px 24px 24px;
+      display:grid;grid-template-columns:1.02fr .98fr;gap:22px;align-items:stretch;
+    }
+    header{grid-column:1 / -1;margin-bottom:0}
+    h1{font-size:46px}
+    .sub{margin-top:5px;font-size:12.5px}
+    .col-a,.col-b{display:flex;flex-direction:column;gap:12px}
+    .stage{padding:18px 18px 16px}
+    .orb{width:128px;height:128px;margin:0 auto 10px}
+    #creature{font-size:64px}
+    #tries{font-size:42px}
+    .meter{margin:12px 4px 0}
+    .stats{margin:0}
+    .stat{padding:10px 8px}
+    .stat dd{font-size:18px}
+    .controls{margin-top:0;gap:9px}
+    .btn-main{padding:20px;font-size:21px}
+    .btn-sub{padding:14px;font-size:14.5px}
+    .speeds button{padding:12px 4px;font-size:14px}
+    .mini{margin-top:0}
+    .mini button{padding:4px 6px}
+    .col-b section.panel{margin-top:0}
+    .note{margin:auto 4px 0}                       /* 注記は下端に寄せる */
+    /* 実況ログを縦に伸ばして左カラムと高さを揃える */
+    .col-b section.panel:first-child{flex:1;display:flex;flex-direction:column;min-height:120px}
+    #log{max-height:none;flex:1;min-height:0}
+  }
   @media (prefers-reduced-motion:reduce){
     *{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+    .orb.shiny{animation:none}
   }
 </style>
 </head>
@@ -197,6 +270,7 @@
     <p class="sub">きらめきを引くまで、終われない。</p>
   </header>
 
+  <div class="col-a">
   <div class="stage">
     <canvas id="fx"></canvas>
     <div class="orb" id="orb"><span id="creature">🥚</span></div>
@@ -232,7 +306,9 @@
       <button id="btnClear">履歴を消す</button>
     </div>
   </div>
+  </div><!-- /col-a -->
 
+  <div class="col-b">
   <section class="panel">
     <h2>じっきょう</h2>
     <ul id="log"><li>ボタンを押して、きらめく個体をさがそう。</li></ul>
@@ -249,6 +325,7 @@
     <code>crypto.getRandomValues</code> による偏りのない乱数を使用しています。<br>
     何回外しても、次の確率は 1/8192 のままです。
   </p>
+  </div><!-- /col-b -->
 </div>
 
 <div id="flash"></div>
@@ -338,10 +415,13 @@
   }
 
   /* ---------- 乱数（2^32 は 8192 で割り切れるので剰余バイアスなし） ---------- */
+  const fillRandom = (typeof crypto !== 'undefined' && crypto.getRandomValues)
+    ? arr => crypto.getRandomValues(arr)
+    : arr => { for (let i = 0; i < arr.length; i++) arr[i] = (Math.random() * 4294967296) >>> 0; };
   const pool = new Uint32Array(4096);
   let poolPos = pool.length;
   function nextUint32() {
-    if (poolPos >= pool.length) { crypto.getRandomValues(pool); poolPos = 0; }
+    if (poolPos >= pool.length) { fillRandom(pool); poolPos = 0; }
     return pool[poolPos++];
   }
   /** n 回引いて、当たった位置(1始まり)を返す。外れなら 0 */
@@ -406,6 +486,16 @@
     if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return null; } }
     if (ac.state === 'suspended') ac.resume();
     return ac;
+  }
+  /** iOS は最初のタップの中で無音バッファを鳴らさないと音が出ない */
+  function unlockAudio() {
+    const ctx = audio();
+    if (!ctx || ctx.__unlocked) return;
+    ctx.__unlocked = true;
+    const src = ctx.createBufferSource();
+    src.buffer = ctx.createBuffer(1, 1, 22050);
+    src.connect(ctx.destination);
+    src.start(0);
   }
   let lastBeepAt = 0;
   function beep(now) {
@@ -561,6 +651,7 @@
     if (state.done) return;
     el.orb.classList.add('bump');
     setTimeout(() => el.orb.classList.remove('bump'), 100);
+    if (navigator.vibrate) navigator.vibrate(8);   // 対応端末のみ（iOSは無視）
     doRolls(1, performance.now());
   }
 
@@ -607,9 +698,27 @@
     render();
   }
 
-  el.btnRoll.addEventListener('click', () => { audio(); manualRoll(); });
-  el.btnAuto.addEventListener('click', () => { audio(); setAuto(!state.auto); });
-  el.btnAgain.addEventListener('click', () => resetRun(false));
+  /**
+   * タッチでは pointerdown で即座に反応させる（iPad の連打で待たされないように）。
+   * その後に来るゴーストクリックは直近のタッチから 700ms 以内なら捨てる。
+   * マウスとキーボード（Enter/Space によるクリック）は click 側で拾う。
+   */
+  let lastTouchAt = 0;
+  function tap(node, fn) {
+    node.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') return;
+      lastTouchAt = Date.now();
+      fn();
+    });
+    node.addEventListener('click', () => {
+      if (Date.now() - lastTouchAt < 700) return;
+      fn();
+    });
+  }
+
+  tap(el.btnRoll, () => { unlockAudio(); manualRoll(); });
+  tap(el.btnAuto, () => { unlockAudio(); setAuto(!state.auto); });
+  tap(el.btnAgain, () => resetRun(false));
   el.btnReset.addEventListener('click', () => {
     if (state.tries > 0 && !state.done && !confirm(`${state.tries.toLocaleString('ja-JP')} 回ぶんの記録を捨てますか？`)) return;
     resetRun(false);
@@ -619,13 +728,14 @@
     state.records = []; state.totalTries = 0;
     save(); renderRecords(); render();
   });
-  el.btnSound.addEventListener('click', () => {
+  tap(el.btnSound, () => {
     state.sound = !state.sound;
     el.btnSound.textContent = 'サウンド：' + (state.sound ? 'ON' : 'OFF');
     el.btnSound.classList.toggle('on', state.sound);
+    if (state.sound) unlockAudio();
   });
   document.querySelectorAll('.speeds button').forEach(b => {
-    b.addEventListener('click', () => {
+    tap(b, () => {
       document.querySelectorAll('.speeds button').forEach(x => x.classList.remove('on'));
       b.classList.add('on');
       state.speed = Number(b.dataset.speed);
@@ -633,13 +743,14 @@
     });
   });
   addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('button')) return;   // ボタン上ではclickに任せる
     if (e.code === 'Space' || e.code === 'Enter') {
       e.preventDefault();
-      audio();
+      unlockAudio();
       if (el.win.classList.contains('show')) resetRun(false);
       else manualRoll();
-    } else if (e.key.toLowerCase() === 'a') {
-      audio(); setAuto(!state.auto);
+    } else if (e.key && e.key.toLowerCase() === 'a') {
+      unlockAudio(); setAuto(!state.auto);
     }
   });
   document.addEventListener('visibilitychange', () => {
