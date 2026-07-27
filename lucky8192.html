@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>1/8192 — きらめきを引くまで終われない運ゲー</title>
+<style>
+  :root{
+    --bg:#0a0a16;
+    --bg2:#141430;
+    --card:rgba(255,255,255,.055);
+    --line:rgba(255,255,255,.12);
+    --text:#eef0ff;
+    --muted:#9aa0c8;
+    --accent:#7ad7ff;
+    --gold:#ffd76a;
+    --pink:#ff8ad4;
+    --ok:#79f2b0;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(900px 600px at 15% -10%, #2b1b56 0%, transparent 60%),
+      radial-gradient(800px 500px at 90% 0%, #10375c 0%, transparent 55%),
+      linear-gradient(180deg, var(--bg2) 0%, var(--bg) 55%);
+    background-attachment:fixed;
+    min-height:100%;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow-x:hidden;
+  }
+  .app{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+
+  header{text-align:center;margin-bottom:16px}
+  h1{
+    margin:0;
+    font-size:clamp(38px,13vw,62px);
+    letter-spacing:.04em;
+    font-weight:800;
+    line-height:1;
+    background:linear-gradient(100deg,#fff 0%,var(--accent) 35%,var(--pink) 65%,var(--gold) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 4px 18px rgba(122,215,255,.25));
+  }
+  .sub{margin:8px 0 0;color:var(--muted);font-size:13px;letter-spacing:.06em}
+
+  /* ---- stage ---- */
+  .stage{
+    position:relative;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:22px;
+    padding:26px 18px 20px;
+    text-align:center;
+    backdrop-filter:blur(6px);
+    overflow:hidden;
+  }
+  #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .orb{
+    position:relative;
+    width:150px;height:150px;margin:2px auto 14px;
+    border-radius:50%;
+    display:grid;place-items:center;
+    background:radial-gradient(circle at 32% 28%, rgba(255,255,255,.20), rgba(255,255,255,.03) 55%, transparent 70%);
+    border:1px solid var(--line);
+    box-shadow:inset 0 0 40px rgba(122,215,255,.12), 0 12px 40px rgba(0,0,0,.45);
+    transition:transform .09s ease-out;
+  }
+  .orb.bump{transform:scale(.955)}
+  .orb.shiny{
+    animation:shinyPulse 1.1s ease-in-out infinite;
+    border-color:rgba(255,215,106,.7);
+    box-shadow:inset 0 0 60px rgba(255,215,106,.35), 0 0 70px rgba(255,215,106,.45);
+  }
+  @keyframes shinyPulse{50%{transform:scale(1.05)}}
+  #creature{font-size:76px;line-height:1;filter:saturate(.45) brightness(.9);transition:filter .2s}
+  .orb.shiny #creature{
+    filter:none;
+    text-shadow:0 0 22px rgba(255,215,106,.95),0 0 48px rgba(255,138,212,.7);
+  }
+
+  .counter{display:flex;align-items:baseline;justify-content:center;gap:8px}
+  #tries{
+    font-size:clamp(40px,12vw,56px);font-weight:800;letter-spacing:.02em;
+    font-variant-numeric:tabular-nums;font-feature-settings:"tnum";
+  }
+  .counter small{color:var(--muted);font-size:14px}
+
+  .meter{margin:16px 4px 2px}
+  .meter-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+  .meter-fill{
+    height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,var(--accent),var(--pink),var(--gold));
+    transition:width .25s ease-out;
+  }
+  .meter-label{display:flex;justify-content:space-between;margin-top:7px;font-size:11.5px;color:var(--muted)}
+
+  /* ---- stats ---- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:11px 8px;text-align:center;
+  }
+  .stat dt{margin:0 0 5px;font-size:10.5px;color:var(--muted);letter-spacing:.05em}
+  .stat dd{margin:0;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+
+  /* ---- controls ---- */
+  .controls{display:grid;gap:10px;margin-top:6px}
+  button{font-family:inherit;color:inherit;cursor:pointer;border:none}
+  .btn-main{
+    width:100%;padding:20px;border-radius:18px;
+    font-size:20px;font-weight:800;letter-spacing:.08em;
+    background:linear-gradient(135deg,#3d5bff,#8b46ff 55%,#ff5fa8);
+    box-shadow:0 10px 26px rgba(80,60,255,.38);
+    transition:transform .08s, filter .15s;
+  }
+  .btn-main:active{transform:translateY(2px) scale(.99);filter:brightness(1.12)}
+  .btn-main:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn-sub{
+    padding:13px;border-radius:14px;font-size:14px;font-weight:700;
+    background:var(--card);border:1px solid var(--line);
+    transition:background .15s;
+  }
+  .btn-sub:active{background:rgba(255,255,255,.13)}
+  .btn-sub.on{background:rgba(122,215,255,.18);border-color:rgba(122,215,255,.55);color:#d8f3ff}
+  .speeds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .speeds button{
+    padding:11px 4px;border-radius:12px;font-size:13px;font-weight:700;
+    background:var(--card);border:1px solid var(--line);color:var(--muted);
+  }
+  .speeds button.on{background:rgba(255,215,106,.16);border-color:rgba(255,215,106,.55);color:var(--gold)}
+  .mini{display:flex;justify-content:center;gap:18px;margin-top:4px}
+  .mini button{background:none;font-size:12px;color:var(--muted);text-decoration:underline;padding:8px}
+
+  /* ---- log / records ---- */
+  section.panel{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .panel h2{margin:0 0 10px;font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700}
+  #log{list-style:none;margin:0;padding:0;font-size:13px;max-height:150px;overflow-y:auto}
+  #log li{padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.08);color:#c7cbf0;line-height:1.5}
+  #log li:last-child{border-bottom:none}
+  #log .n{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+  #records{list-style:none;margin:0;padding:0;font-size:13.5px}
+  #records li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+  #records li:last-child{border-bottom:none}
+  #records .rank{color:var(--gold);font-weight:700}
+  #records .val{font-variant-numeric:tabular-nums;color:var(--muted)}
+  .empty{color:var(--muted);font-size:13px;margin:2px 0}
+
+  .note{margin:18px 4px 0;font-size:11.5px;color:var(--muted);line-height:1.7;text-align:center}
+
+  /* ---- win overlay ---- */
+  .overlay{
+    position:fixed;inset:0;z-index:20;display:none;
+    place-items:center;padding:24px;
+    background:radial-gradient(circle at 50% 40%, rgba(60,30,90,.86), rgba(6,6,18,.96));
+    backdrop-filter:blur(8px);
+  }
+  .overlay.show{display:grid;animation:fadeIn .35s ease-out}
+  @keyframes fadeIn{from{opacity:0}}
+  .win-card{
+    width:100%;max-width:380px;text-align:center;
+    background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
+    border:1px solid rgba(255,215,106,.45);border-radius:24px;padding:28px 22px;
+    box-shadow:0 20px 70px rgba(0,0,0,.6),0 0 60px rgba(255,215,106,.18);
+  }
+  .win-card .emj{font-size:82px;line-height:1;text-shadow:0 0 30px rgba(255,215,106,.9)}
+  .win-card h2{
+    margin:12px 0 4px;font-size:27px;letter-spacing:.06em;
+    background:linear-gradient(90deg,var(--gold),var(--pink),var(--accent));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .win-card .rankline{font-size:15px;font-weight:700;color:var(--gold);margin:6px 0 16px}
+  .win-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+  .win-stats div{background:rgba(0,0,0,.28);border-radius:12px;padding:11px 6px}
+  .win-stats b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+  .win-stats span{font-size:10.5px;color:var(--muted)}
+  .comment{font-size:13px;color:#d5d8ff;line-height:1.7;margin:0 0 18px}
+  #flash{
+    position:fixed;inset:0;z-index:19;background:#fff;opacity:0;pointer-events:none;
+  }
+  #flash.on{animation:flash .6s ease-out}
+  @keyframes flash{0%{opacity:.92}100%{opacity:0}}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>1 / 8192</h1>
+    <p class="sub">きらめきを引くまで、終われない。</p>
+  </header>
+
+  <div class="stage">
+    <canvas id="fx"></canvas>
+    <div class="orb" id="orb"><span id="creature">🥚</span></div>
+    <div class="counter"><span id="tries">0</span><small>かいめ</small></div>
+    <div class="meter">
+      <div class="meter-bar"><div class="meter-fill" id="meterFill"></div></div>
+      <div class="meter-label">
+        <span>ここまでに出会えている確率</span>
+        <span id="meterVal">0.00%</span>
+      </div>
+    </div>
+  </div>
+
+  <dl class="stats">
+    <div class="stat"><dt>けいかじかん</dt><dd id="statTime">0:00</dd></div>
+    <div class="stat"><dt>きたいち まで</dt><dd id="statRemain">8192</dd></div>
+    <div class="stat"><dt>つうさん</dt><dd id="statTotal">0</dd></div>
+  </dl>
+
+  <div class="controls">
+    <button class="btn-main" id="btnRoll">エンカウント</button>
+    <div class="row">
+      <button class="btn-sub" id="btnAuto">オート：OFF</button>
+      <button class="btn-sub on" id="btnSound">サウンド：ON</button>
+    </div>
+    <div class="speeds" role="group" aria-label="オート速度">
+      <button data-speed="5" class="on">ふつう</button>
+      <button data-speed="30">はやい</button>
+      <button data-speed="1500">超高速</button>
+    </div>
+    <div class="mini">
+      <button id="btnReset">今回の記録をリセット</button>
+      <button id="btnClear">履歴を消す</button>
+    </div>
+  </div>
+
+  <section class="panel">
+    <h2>じっきょう</h2>
+    <ul id="log"><li>ボタンを押して、きらめく個体をさがそう。</li></ul>
+  </section>
+
+  <section class="panel">
+    <h2>でんせつの記録（少ない試行順）</h2>
+    <ul id="records"></ul>
+    <p class="empty" id="recEmpty">まだ記録がありません。</p>
+  </section>
+
+  <p class="note">
+    抽選は毎回独立した <b>1/8192</b>。<br>
+    <code>crypto.getRandomValues</code> による偏りのない乱数を使用しています。<br>
+    何回外しても、次の確率は 1/8192 のままです。
+  </p>
+</div>
+
+<div id="flash"></div>
+
+<div class="overlay" id="win" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+  <div class="win-card">
+    <div class="emj" id="winEmoji">✨</div>
+    <h2 id="winTitle">きらめいた！</h2>
+    <p class="rankline" id="winRank"></p>
+    <div class="win-stats">
+      <div><b id="winTries">0</b><span>しこう回数</span></div>
+      <div><b id="winTime">0:00</b><span>かかった時間</span></div>
+    </div>
+    <p class="comment" id="winComment"></p>
+    <button class="btn-main" id="btnAgain">もういちど さがす</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const DENOM = 8192;                       // 1/8192
+  const MEDIAN = Math.ceil(Math.log(0.5) / Math.log(1 - 1 / DENOM)); // 5678
+  const STORE_KEY = 'lucky8192.v1';
+
+  const $ = id => document.getElementById(id);
+  const el = {
+    orb: $('orb'), creature: $('creature'), tries: $('tries'),
+    meterFill: $('meterFill'), meterVal: $('meterVal'),
+    statTime: $('statTime'), statRemain: $('statRemain'), statTotal: $('statTotal'),
+    btnRoll: $('btnRoll'), btnAuto: $('btnAuto'), btnSound: $('btnSound'),
+    btnReset: $('btnReset'), btnClear: $('btnClear'), btnAgain: $('btnAgain'),
+    log: $('log'), records: $('records'), recEmpty: $('recEmpty'),
+    win: $('win'), winEmoji: $('winEmoji'), winRank: $('winRank'),
+    winTries: $('winTries'), winTime: $('winTime'), winComment: $('winComment'),
+    flash: $('flash'), fx: $('fx')
+  };
+
+  const CREATURES = ['🐉','🦊','🐢','🦅','🐍','🦂','🐙','🦈','🐝','🦖','🦋','🐺','🦉','🐡','🦎'];
+  const MILESTONES = new Map([
+    [100,  'まだまだ序の口。'],
+    [819,  '上位10%の壁を突破。ここからが本番。'],
+    [2000, '2000回。指が温まってきた。'],
+    [MEDIAN, `中央値 ${MEDIAN} 回を通過。運はまだ死んでいない。`],
+    [DENOM, '期待値 8192 回に到達。……まだ出ない。'],
+    [12000,'12000回。確率とは、そういうものだ。'],
+    [DENOM * 2, '16384回。乱数の神は沈黙している。'],
+    [DENOM * 3, '24576回。もはや修行。'],
+    [DENOM * 4, '32768回。あなたは伝説になりつつある。'],
+    [DENOM * 6, '49152回。……本当に1/8192ですか？（はい）']
+  ]);
+
+  const state = {
+    tries: 0,
+    activeMs: 0,
+    lastRollAt: 0,
+    auto: false,
+    speed: 5,
+    sound: true,
+    done: false,
+    loggedMilestones: new Set(),
+    lastFrameAt: 0,
+    carry: 0,
+    lastFaceAt: 0,
+    totalTries: 0,
+    records: []
+  };
+
+  /* ---------- storage ---------- */
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (Array.isArray(data.records)) state.records = data.records;
+      if (Number.isFinite(data.totalTries)) state.totalTries = data.totalTries;
+    } catch (_) { /* 壊れた保存データは無視 */ }
+  }
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        records: state.records.slice(0, 20),
+        totalTries: state.totalTries
+      }));
+    } catch (_) { /* プライベートモード等では保存しない */ }
+  }
+
+  /* ---------- 乱数（2^32 は 8192 で割り切れるので剰余バイアスなし） ---------- */
+  const pool = new Uint32Array(4096);
+  let poolPos = pool.length;
+  function nextUint32() {
+    if (poolPos >= pool.length) { crypto.getRandomValues(pool); poolPos = 0; }
+    return pool[poolPos++];
+  }
+  /** n 回引いて、当たった位置(1始まり)を返す。外れなら 0 */
+  function rollBatch(n) {
+    for (let i = 1; i <= n; i++) {
+      if (nextUint32() % DENOM === 0) return i;
+    }
+    return 0;
+  }
+
+  /* ---------- 表示 ---------- */
+  const fmtTime = ms => {
+    const s = Math.floor(ms / 1000);
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60;
+    const mm = String(m).padStart(h ? 2 : 1, '0');
+    return (h ? h + ':' : '') + mm + ':' + String(sec).padStart(2, '0');
+  };
+  const hitProb = n => 1 - Math.pow(1 - 1 / DENOM, n);
+
+  function render() {
+    el.tries.textContent = state.tries.toLocaleString('ja-JP');
+    const p = hitProb(state.tries);
+    el.meterFill.style.width = (p * 100).toFixed(2) + '%';
+    el.meterVal.textContent = (p * 100).toFixed(2) + '%';
+    el.statTime.textContent = fmtTime(state.activeMs);
+    el.statRemain.textContent = Math.max(0, DENOM - state.tries).toLocaleString('ja-JP');
+    el.statTotal.textContent = (state.totalTries + state.tries).toLocaleString('ja-JP');
+  }
+
+  function addLog(text, n) {
+    const li = document.createElement('li');
+    if (n != null) {
+      const b = document.createElement('span');
+      b.className = 'n';
+      b.textContent = n.toLocaleString('ja-JP') + '回 ';
+      li.appendChild(b);
+    }
+    li.appendChild(document.createTextNode(text));
+    el.log.prepend(li);
+    while (el.log.children.length > 30) el.log.lastElementChild.remove();
+  }
+
+  function checkMilestones(before, after) {
+    for (const [n, msg] of MILESTONES) {
+      if (before < n && after >= n && !state.loggedMilestones.has(n)) {
+        state.loggedMilestones.add(n);
+        addLog(msg, n);
+      }
+    }
+  }
+
+  function shuffleFace(now) {
+    if (now - state.lastFaceAt < 90) return;   // 点滅を抑える（見やすさ・安全性）
+    state.lastFaceAt = now;
+    el.creature.textContent = CREATURES[(Math.random() * CREATURES.length) | 0];
+  }
+
+  /* ---------- サウンド ---------- */
+  let ac = null;
+  function audio() {
+    if (!state.sound) return null;
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return null; } }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  let lastBeepAt = 0;
+  function beep(now) {
+    const ctx = audio();
+    if (!ctx || now - lastBeepAt < 70) return;
+    lastBeepAt = now;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.value = 180 + Math.random() * 60;
+    g.gain.setValueAtTime(0.05, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.09);
+    o.connect(g).connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.1);
+  }
+  function fanfare() {
+    const ctx = audio();
+    if (!ctx) return;
+    [0, 4, 7, 12, 16, 19].forEach((semi, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      const t = ctx.currentTime + i * 0.11;
+      o.type = 'square';
+      o.frequency.value = 523.25 * Math.pow(2, semi / 12);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      o.connect(g).connect(ctx.destination);
+      o.start(t); o.stop(t + 0.55);
+    });
+  }
+
+  /* ---------- パーティクル ---------- */
+  const ctx2d = el.fx.getContext('2d');
+  let particles = [];
+  function sizeCanvas() {
+    const r = el.fx.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    el.fx.width = Math.max(1, r.width * dpr);
+    el.fx.height = Math.max(1, r.height * dpr);
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  addEventListener('resize', sizeCanvas);
+
+  function burst() {
+    const r = el.fx.getBoundingClientRect();
+    const cx = r.width / 2, cy = r.height * 0.34;
+    for (let i = 0; i < 90; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 5.5;
+      particles.push({
+        x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1,
+        life: 1, size: 1.5 + Math.random() * 3,
+        hue: [45, 320, 195][(Math.random() * 3) | 0]
+      });
+    }
+  }
+  function drawParticles(dt) {
+    ctx2d.clearRect(0, 0, el.fx.width, el.fx.height);
+    if (!particles.length) return;
+    const k = Math.min(dt, 50) / 16.7;
+    for (const p of particles) {
+      p.x += p.vx * k; p.y += p.vy * k; p.vy += 0.09 * k; p.life -= 0.012 * k;
+      if (p.life <= 0) continue;
+      ctx2d.globalAlpha = Math.max(0, p.life);
+      ctx2d.fillStyle = `hsl(${p.hue} 100% 70%)`;
+      ctx2d.beginPath();
+      ctx2d.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx2d.fill();
+    }
+    ctx2d.globalAlpha = 1;
+    particles = particles.filter(p => p.life > 0);
+  }
+
+  /* ---------- 判定 ---------- */
+  function rankOf(n) {
+    if (n <= 10)          return ['奇跡', '🌠', '10回以内。世界がバグっている可能性があります。'];
+    if (n <= 100)         return ['神引き', '👑', '100回以内。今日は宝くじを買ってもいい日かもしれません。'];
+    if (n <= 819)         return ['豪運', '🎉', '上位10%の引き。誇っていい記録です。'];
+    if (n <= MEDIAN)      return ['幸運', '🍀', `中央値 ${MEDIAN} 回より上。運は味方でした。`];
+    if (n <= DENOM)       return ['平均以上', '✨', '期待値 8192 回より前に出会えました。順当です。'];
+    if (n <= DENOM * 2)   return ['ふつう', '🙂', 'よくある範囲。約26%の人がここまで粘ります。'];
+    if (n <= DENOM * 3)   return ['不運', '🌀', '確率は裏切りませんが、順番は選べません。'];
+    if (n <= DENOM * 5)   return ['大不運', '🕳️', 'ここまで来る人は約8%。よく耐えました。'];
+    return ['呪われし者', '💀', '4万回超え。この記録は語り継がれるべきです。'];
+  }
+
+  function onHit() {
+    state.done = true;
+    setAuto(false);
+    el.btnRoll.disabled = true;
+
+    const [rank, emoji, comment] = rankOf(state.tries);
+    el.orb.classList.add('shiny');
+    el.creature.textContent = emoji === '🌠' ? '🐉' : CREATURES[(Math.random() * CREATURES.length) | 0];
+
+    burst();
+    el.flash.classList.remove('on'); void el.flash.offsetWidth; el.flash.classList.add('on');
+    fanfare();
+
+    addLog(`きらめいた！ ランク：${rank}`, state.tries);
+
+    state.totalTries += state.tries;
+    state.records.push({ tries: state.tries, ms: Math.round(state.activeMs), at: Date.now() });
+    state.records.sort((a, b) => a.tries - b.tries);
+    state.records = state.records.slice(0, 20);
+    save();
+    renderRecords();
+    render();
+
+    el.winEmoji.textContent = emoji;
+    el.winRank.textContent = `ランク：${rank}`;
+    el.winTries.textContent = state.tries.toLocaleString('ja-JP');
+    el.winTime.textContent = fmtTime(state.activeMs);
+    el.winComment.textContent = comment;
+    setTimeout(() => el.win.classList.add('show'), 700);
+  }
+
+  function renderRecords() {
+    el.records.innerHTML = '';
+    const top = state.records.slice(0, 5);
+    el.recEmpty.style.display = top.length ? 'none' : 'block';
+    top.forEach((r, i) => {
+      const li = document.createElement('li');
+      const left = document.createElement('span');
+      left.innerHTML = `<span class="rank">${i + 1}位</span> ${r.tries.toLocaleString('ja-JP')} 回`;
+      const right = document.createElement('span');
+      right.className = 'val';
+      right.textContent = fmtTime(r.ms);
+      li.append(left, right);
+      el.records.appendChild(li);
+    });
+  }
+
+  /* ---------- 抽選の実行 ---------- */
+  function doRolls(count, now) {
+    if (state.done || count < 1) return;
+
+    if (state.lastRollAt && now - state.lastRollAt < 2000) {
+      state.activeMs += now - state.lastRollAt;      // 放置時間はカウントしない
+    }
+    state.lastRollAt = now;
+
+    const before = state.tries;
+    const hitAt = rollBatch(count);
+    state.tries += hitAt > 0 ? hitAt : count;
+
+    shuffleFace(now);
+    beep(now);
+    checkMilestones(before, state.tries);
+    render();
+
+    if (hitAt > 0) onHit();
+  }
+
+  function manualRoll() {
+    if (state.done) return;
+    el.orb.classList.add('bump');
+    setTimeout(() => el.orb.classList.remove('bump'), 100);
+    doRolls(1, performance.now());
+  }
+
+  /* ---------- メインループ ---------- */
+  function frame(now) {
+    const dt = state.lastFrameAt ? now - state.lastFrameAt : 16;
+    state.lastFrameAt = now;
+
+    if (state.auto && !state.done) {
+      state.carry += (Math.min(dt, 200) / 1000) * state.speed;
+      const n = Math.floor(state.carry);
+      if (n > 0) {
+        state.carry -= n;
+        doRolls(Math.min(n, 4000), now);           // タブ復帰時の暴走を防ぐ
+      }
+    }
+    drawParticles(dt);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 操作 ---------- */
+  function setAuto(on) {
+    state.auto = on && !state.done;
+    el.btnAuto.textContent = 'オート：' + (state.auto ? 'ON' : 'OFF');
+    el.btnAuto.classList.toggle('on', state.auto);
+    el.btnRoll.textContent = state.auto ? 'オート実行中…' : 'エンカウント';
+    if (!state.auto) { state.carry = 0; state.lastRollAt = 0; }
+  }
+
+  function resetRun(keepLog) {
+    setAuto(false);
+    state.tries = 0;
+    state.activeMs = 0;
+    state.lastRollAt = 0;
+    state.carry = 0;
+    state.done = false;
+    state.loggedMilestones.clear();
+    particles = [];
+    el.btnRoll.disabled = false;
+    el.orb.classList.remove('shiny');
+    el.creature.textContent = '🥚';
+    el.win.classList.remove('show');
+    if (!keepLog) { el.log.innerHTML = ''; addLog('あたらしい旅がはじまった。'); }
+    render();
+  }
+
+  el.btnRoll.addEventListener('click', () => { audio(); manualRoll(); });
+  el.btnAuto.addEventListener('click', () => { audio(); setAuto(!state.auto); });
+  el.btnAgain.addEventListener('click', () => resetRun(false));
+  el.btnReset.addEventListener('click', () => {
+    if (state.tries > 0 && !state.done && !confirm(`${state.tries.toLocaleString('ja-JP')} 回ぶんの記録を捨てますか？`)) return;
+    resetRun(false);
+  });
+  el.btnClear.addEventListener('click', () => {
+    if (!confirm('保存された伝説の記録をすべて消しますか？')) return;
+    state.records = []; state.totalTries = 0;
+    save(); renderRecords(); render();
+  });
+  el.btnSound.addEventListener('click', () => {
+    state.sound = !state.sound;
+    el.btnSound.textContent = 'サウンド：' + (state.sound ? 'ON' : 'OFF');
+    el.btnSound.classList.toggle('on', state.sound);
+  });
+  document.querySelectorAll('.speeds button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.speeds button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      state.speed = Number(b.dataset.speed);
+      state.carry = 0;
+    });
+  });
+  addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      audio();
+      if (el.win.classList.contains('show')) resetRun(false);
+      else manualRoll();
+    } else if (e.key.toLowerCase() === 'a') {
+      audio(); setAuto(!state.auto);
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { state.lastRollAt = 0; state.carry = 0; }
+  });
+
+  /* ---------- 起動 ---------- */
+  load();
+  sizeCanvas();
+  renderRecords();
+  render();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
