@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#070811">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="十三の門">
+<title>十三の門 — 1/8192</title>
+<style>
+  :root{
+    --void:#070811;
+    --indigo:#0d1024;
+    --indigo-2:#161b3a;
+    --gold:#d9a441;
+    --gold-soft:#f0d9a0;
+    --ao:#4a7fd4;
+    --jade:#3fbf8f;
+    --paper:#efe7d6;
+    --vermilion:#c2452d;
+    --muted:#8a8fae;
+    --mincho:"Hiragino Mincho ProN","Yu Mincho",YuMincho,"Noto Serif JP","Songti SC",serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overscroll-behavior:none}
+  body{
+    margin:0;background:var(--void);color:var(--paper);
+    font-family:var(--mincho);
+    touch-action:manipulation;-webkit-text-size-adjust:100%;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+    overflow:hidden;
+  }
+  #scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+  .hud{
+    position:fixed;inset:0;display:flex;flex-direction:column;
+    justify-content:space-between;pointer-events:none;
+    padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 16px)
+            calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 16px);
+  }
+
+  /* ---- 念珠（13連続そのものを表す） ---- */
+  .top{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .beads{display:flex;gap:7px;align-items:center}
+  .bead{
+    width:13px;height:13px;border-radius:50%;
+    border:1px solid rgba(217,164,65,.45);background:rgba(217,164,65,.07);
+    transition:background .3s, box-shadow .3s, transform .3s;
+  }
+  .bead.lit{
+    background:var(--gold);border-color:var(--gold-soft);
+    box-shadow:0 0 12px rgba(217,164,65,.85);
+  }
+  .bead.now{transform:scale(1.38);border-color:var(--gold-soft);animation:breathe 2.2s ease-in-out infinite}
+  @keyframes breathe{50%{box-shadow:0 0 14px rgba(240,217,160,.7)}}
+  .stage-label{font-size:15px;letter-spacing:.24em;color:var(--gold-soft);text-shadow:0 2px 12px rgba(0,0,0,.9)}
+  .stage-label b{font-size:19px;font-weight:400}
+  .odds{font-size:11.5px;letter-spacing:.1em;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  .stats{
+    display:flex;gap:18px;justify-content:center;flex-wrap:wrap;
+    font-size:11px;letter-spacing:.08em;color:var(--muted);
+  }
+  .stats b{color:var(--paper);font-weight:400;font-variant-numeric:tabular-nums}
+
+  /* ---- 門の選択 ---- */
+  .bottom{display:flex;flex-direction:column;gap:12px;align-items:center;pointer-events:none}
+  .prompt{
+    font-size:14px;letter-spacing:.2em;color:var(--gold-soft);
+    text-shadow:0 2px 14px rgba(0,0,0,.95);min-height:20px;text-align:center;
+  }
+  .prompt.urgent{color:#fff;animation:urgent 1.4s ease-in-out infinite}
+  @keyframes urgent{50%{text-shadow:0 0 22px rgba(240,217,160,.95)}}
+  .gates{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:480px;pointer-events:auto}
+  .gate-btn{
+    font-family:var(--mincho);color:var(--paper);
+    padding:20px 8px;border-radius:3px;cursor:pointer;
+    font-size:18px;letter-spacing:.28em;
+    border:1px solid rgba(255,255,255,.22);
+    background:rgba(10,12,28,.55);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+    touch-action:manipulation;transition:transform .1s, background .2s, box-shadow .2s;
+  }
+  .gate-btn.ao{border-color:rgba(74,127,212,.65);box-shadow:inset 0 -30px 40px -30px var(--ao)}
+  .gate-btn.jade{border-color:rgba(63,191,143,.65);box-shadow:inset 0 -30px 40px -30px var(--jade)}
+  .gate-btn:active{transform:translateY(2px)}
+  .gate-btn:disabled{opacity:.3;cursor:not-allowed}
+  .gate-btn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+  .tools{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;pointer-events:auto}
+  .tool{
+    font-family:var(--mincho);color:var(--muted);
+    background:rgba(10,12,28,.5);border:1px solid rgba(255,255,255,.14);
+    padding:9px 14px;border-radius:3px;font-size:12px;letter-spacing:.12em;cursor:pointer;
+    touch-action:manipulation;
+  }
+  .tool.on{color:var(--gold);border-color:rgba(217,164,65,.6);background:rgba(217,164,65,.1)}
+  .tool:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+  /* ---- 幕（成否・結末） ---- */
+  .veil{
+    position:fixed;inset:0;display:none;place-items:center;text-align:center;
+    background:radial-gradient(circle at 50% 45%, rgba(10,8,20,.82), rgba(3,3,8,.97));
+    z-index:5;padding:24px;
+  }
+  .veil.show{display:grid;animation:veilIn .5s ease-out}
+  /* 「堕」は自動で消える告知なので、下のボタンのタップを奪わない */
+  #veilFall{pointer-events:none}
+  @keyframes veilIn{from{opacity:0}}
+  .fall-mark{font-size:clamp(84px,26vw,150px);color:var(--vermilion);line-height:1;text-shadow:0 0 50px rgba(194,69,45,.75)}
+  .fall-text{margin-top:14px;font-size:15px;letter-spacing:.22em;color:#c9b8b4}
+  .fall-sub{margin-top:8px;font-size:12px;letter-spacing:.1em;color:var(--muted)}
+
+  .clear-card{max-width:420px;width:100%}
+  .clear-mark{font-size:clamp(64px,20vw,110px);color:var(--gold);line-height:1.05;text-shadow:0 0 60px rgba(217,164,65,.75)}
+  .clear-title{margin:16px 0 4px;font-size:17px;letter-spacing:.3em;color:var(--gold-soft)}
+  .clear-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0 18px}
+  .clear-grid div{border:1px solid rgba(217,164,65,.25);border-radius:3px;padding:13px 6px}
+  .clear-grid b{display:block;font-size:21px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--paper)}
+  .clear-grid span{font-size:10.5px;letter-spacing:.1em;color:var(--muted)}
+  .clear-note{font-size:12.5px;line-height:1.9;color:#b9bcd4;margin:0 0 20px}
+  .btn-again{
+    font-family:var(--mincho);color:var(--void);background:var(--gold);
+    border:none;padding:17px 40px;border-radius:3px;font-size:16px;letter-spacing:.24em;cursor:pointer;
+    touch-action:manipulation;
+  }
+  .btn-again:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
+
+  @media (max-height:520px){
+    .beads{gap:5px}.bead{width:10px;height:10px}
+    .gate-btn{padding:14px 8px;font-size:16px}
+    .stats{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001s!important;animation-iteration-count:1!important}
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div class="hud">
+  <div class="top">
+    <div class="beads" id="beads" role="img" aria-label="十三門の進捗"></div>
+    <div class="stage-label">第 <b id="stageNum">一</b> 門</div>
+    <div class="odds" id="odds">ここに立つ確率 1/1</div>
+    <div class="stats">
+      <span>挑戦 <b id="stAttempts">1</b></span>
+      <span>通算門数 <b id="stGates">0</b></span>
+      <span>最高 <b id="stBest">0</b> 門</span>
+      <span>時間 <b id="stTime">0:00</b></span>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="prompt" id="prompt">どちらかの門をくぐれ</div>
+    <div class="gates">
+      <button class="gate-btn ao" id="btnAo">青 の 門</button>
+      <button class="gate-btn jade" id="btnJade">緑 の 門</button>
+    </div>
+    <div class="tools">
+      <button class="tool on" id="btnManual">手動</button>
+      <button class="tool" id="btnAuto">自動</button>
+      <button class="tool" id="btnTurbo">早廻し</button>
+      <button class="tool on" id="btnSound">音</button>
+    </div>
+  </div>
+</div>
+
+<div class="veil" id="veilFall">
+  <div>
+    <div class="fall-mark">堕</div>
+    <div class="fall-text" id="fallText">第一門で堕ちた</div>
+    <div class="fall-sub">また一門目から</div>
+  </div>
+</div>
+
+<div class="veil" id="veilClear">
+  <div class="clear-card">
+    <div class="clear-mark">涅槃</div>
+    <div class="clear-title">十三門 踏破</div>
+    <div class="clear-grid">
+      <div><b id="cvAttempts">0</b><span>挑戦回数</span></div>
+      <div><b id="cvGates">0</b><span>くぐった門</span></div>
+      <div><b id="cvTime">0:00</b><span>参籠時間</span></div>
+      <div><b id="cvRatio">—</b><span>期待値比</span></div>
+    </div>
+    <p class="clear-note" id="clearNote"></p>
+    <button class="btn-again" id="btnAgain">再 び 参 る</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STAGES = 13;                       // 1/2 を13連続 = 1/8192
+  const EXPECTED_GATES = Math.pow(2, STAGES + 1) - 2;   // 16382
+  const STORE_KEY = 'gate13.v1';
+
+  const $ = id => document.getElementById(id);
+  const cv = $('scene'), g = cv.getContext('2d');
+
+  const KANJI = ['〇','一','二','三','四','五','六','七','八','九','十','十一','十二','十三'];
+
+  /* ---------- 状態 ---------- */
+  const S = {
+    stage: 1,             // 1..13 これからくぐる門
+    phase: 'idle',        // idle | walking | reveal | fall | clear
+    choice: 0,            // -1: 青(左) / +1: 緑(右)
+    win: false,
+    attempts: 1,
+    gates: 0,
+    best: 0,
+    ms: 0,
+    lastAt: 0,
+    mode: 'manual',       // manual | auto | turbo
+    sound: true,
+    t: 0,
+    phaseT: 0,
+    flash: 0,
+    shake: 0,
+    turboCarry: 0
+  };
+
+  /* ---------- 保存 ---------- */
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      if (Number.isFinite(d.best)) S.best = d.best;
+      if (Number.isFinite(d.gates)) S.gates = d.gates;
+      if (Number.isFinite(d.attempts)) S.attempts = d.attempts;
+      if (Number.isFinite(d.ms)) S.ms = d.ms;
+    } catch (_) {}
+  }
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        best: S.best, gates: S.gates, attempts: S.attempts, ms: S.ms
+      }));
+    } catch (_) {}
+  }
+
+  /* ---------- 乱数（1bitずつ取り出す偏りのないコイン） ---------- */
+  const fillRandom = (typeof crypto !== 'undefined' && crypto.getRandomValues)
+    ? a => crypto.getRandomValues(a)
+    : a => { for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 4294967296) >>> 0; };
+  const pool = new Uint32Array(1024);
+  let poolPos = pool.length, bitBuf = 0, bitLeft = 0;
+  function coin() {
+    if (bitLeft === 0) {
+      if (poolPos >= pool.length) { fillRandom(pool); poolPos = 0; }
+      bitBuf = pool[poolPos++]; bitLeft = 32;
+    }
+    const b = bitBuf & 1;
+    bitBuf >>>= 1; bitLeft--;
+    return b;                                  // 0 or 1、完全に 1/2
+  }
+
+  /* ---------- 3D 参道 ---------- */
+  const CAM_EYE = 1.62, GATE_Z = 15, WALK_SPEED = 9;
+  const cam = { x: 0, z: 0, y: CAM_EYE };
+  let W = 0, H = 0, cx = 0, cy = 0, focal = 0;
+
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = Math.max(1, W * dpr); cv.height = Math.max(1, H * dpr);
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = W / 2; cy = H * 0.52;
+    // 門が「幅の85%」「高さの38%」に収まる焦点距離を採り、縦横どちらでも同じ迫力にする
+    const fitW = W * 0.72 * GATE_Z / 6.9;    // 門ふたつの外幅は 6.9m
+    const fitH = H * 0.40 * GATE_Z / 3.6;    // 門の高さは 3.5m
+    focal = Math.min(fitW, fitH);
+  }
+  addEventListener('resize', resize);
+
+  const sx = (wx, s) => cx + (wx - cam.x) * s;
+  const sy = (wy, s) => cy - (wy - cam.y) * s;
+  const scaleAt = wz => focal / Math.max(0.05, wz - cam.z);
+
+  function drawMandala() {
+    const s = scaleAt(GATE_Z + 46);
+    const r = 13 * s;
+    const x = sx(0, s), y = sy(3.2, s);
+    g.save();
+    g.translate(x, y);
+    const glow = g.createRadialGradient(0, 0, 0, 0, 0, r);
+    glow.addColorStop(0, 'rgba(217,164,65,.30)');
+    glow.addColorStop(.55, 'rgba(120,90,180,.13)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = glow;
+    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+
+    g.rotate(S.t * 0.045);
+    for (let ring = 1; ring <= 3; ring++) {
+      const rr = r * (0.22 * ring);
+      const petals = 8 * ring;
+      g.strokeStyle = `rgba(217,164,65,${0.34 - ring * 0.06})`;
+      g.lineWidth = Math.max(0.6, s * 0.02);
+      g.beginPath(); g.arc(0, 0, rr, 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < petals; i++) {
+        const a = (i / petals) * Math.PI * 2;
+        g.beginPath();
+        g.arc(Math.cos(a) * rr, Math.sin(a) * rr, rr * 0.16, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+
+  function drawFloor() {
+    const horizon = sy(0, scaleAt(cam.z + 900));
+    const grd = g.createLinearGradient(0, horizon, 0, H);
+    grd.addColorStop(0, '#10132b');
+    grd.addColorStop(.45, '#0a0c1c');
+    grd.addColorStop(1, '#05060f');
+    g.fillStyle = grd;
+    g.fillRect(0, horizon, W, H - horizon);
+
+    // 参道の石畳
+    g.lineWidth = 1;
+    for (let wx = -8; wx <= 8; wx += 2) {
+      if (wx === 0) continue;                    // 画面中央に縦線が走るのを避ける
+      const near = scaleAt(cam.z + 1.4), far = scaleAt(cam.z + 90);
+      g.strokeStyle = Math.abs(wx) <= 4 ? 'rgba(217,164,65,.13)' : 'rgba(150,160,210,.06)';
+      g.beginPath();
+      g.moveTo(sx(wx, near), sy(0, near));
+      g.lineTo(sx(wx, far), sy(0, far));
+      g.stroke();
+    }
+    const startZ = Math.ceil(cam.z / 2.5) * 2.5;
+    for (let i = 0; i < 34; i++) {
+      const wz = startZ + i * 2.5, s = scaleAt(wz);
+      const a = Math.max(0, 0.16 - i * 0.005);
+      g.strokeStyle = `rgba(180,190,235,${a})`;
+      g.beginPath();
+      g.moveTo(sx(-8, s), sy(0, s));
+      g.lineTo(sx(8, s), sy(0, s));
+      g.stroke();
+    }
+  }
+
+  function drawPillars() {
+    const startZ = Math.ceil(cam.z / 7) * 7;
+    for (let i = 12; i >= 0; i--) {
+      const wz = startZ + i * 7;
+      if (wz - cam.z < 1) continue;
+      const s = scaleAt(wz);
+      const fade = Math.max(0, 1 - (wz - cam.z) / 80);
+      for (const side of [-1, 1]) {
+        const wx = side * 6.6;
+        const x1 = sx(wx - 0.35, s), x2 = sx(wx + 0.35, s);
+        const yTop = sy(4.8, s), yBot = sy(0, s);
+        g.fillStyle = `rgba(24,26,50,${0.85 * fade + 0.1})`;
+        g.fillRect(Math.min(x1, x2), yTop, Math.abs(x2 - x1), yBot - yTop);
+        g.fillStyle = `rgba(217,164,65,${0.10 * fade})`;
+        g.fillRect(Math.min(x1, x2), yTop, Math.abs(x2 - x1), Math.max(1, (yBot - yTop) * 0.035));
+        // 灯籠
+        const ly = sy(2.3, s), lr = Math.max(1, 0.16 * s);
+        const lg = g.createRadialGradient(sx(wx, s), ly, 0, sx(wx, s), ly, lr * 5);
+        lg.addColorStop(0, `rgba(255,214,140,${0.55 * fade})`);
+        lg.addColorStop(1, 'rgba(255,190,110,0)');
+        g.fillStyle = lg;
+        g.beginPath(); g.arc(sx(wx, s), ly, lr * 5, 0, Math.PI * 2); g.fill();
+      }
+    }
+  }
+
+  /** 鳥居めいた門を1つ描く */
+  function drawGate(centerX, color, dim, lit) {
+    const s = scaleAt(GATE_Z);
+    const post = 0.22, halfW = 1.15, h = 3.5, lintel = 3.5, nuki = 2.5;
+    const L = sx(centerX - halfW, s), R = sx(centerX + halfW, s);
+    const yB = sy(0, s), yT = sy(h, s);
+
+    // 光の帳
+    const px1 = sx(centerX - halfW + post, s), px2 = sx(centerX + halfW - post, s);
+    const pg = g.createLinearGradient(0, yB, 0, yT);
+    const [cr, cg, cb] = color;
+    pg.addColorStop(0, `rgba(${cr},${cg},${cb},${dim ? 0.10 : 0.40})`);
+    pg.addColorStop(1, `rgba(${cr},${cg},${cb},${dim ? 0.03 : 0.13})`);
+    g.fillStyle = pg;
+    g.fillRect(px1, yT, px2 - px1, yB - yT);
+
+    if (lit) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      const halo = g.createRadialGradient((L + R) / 2, (yB + yT) / 2, 0, (L + R) / 2, (yB + yT) / 2, (R - L));
+      halo.addColorStop(0, `rgba(${cr},${cg},${cb},.35)`);
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = halo;
+      g.fillRect(L - (R - L), yT - (yB - yT), (R - L) * 3, (yB - yT) * 3);
+      g.restore();
+    }
+
+    // 柱・貫・笠木
+    g.fillStyle = dim ? '#191c33' : '#241a24';
+    g.fillRect(L, yT, px1 - L, yB - yT);
+    g.fillRect(px2, yT, R - px2, yB - yT);
+    const yN = sy(nuki, s);
+    g.fillRect(L, yN, R - L, Math.max(1, 0.16 * s));
+    const yL = sy(lintel, s), over = (R - L) * 0.09;
+    g.fillStyle = dim ? '#20233d' : '#2e2030';
+    g.fillRect(L - over, yL - Math.max(1, 0.26 * s), (R - L) + over * 2, Math.max(2, 0.26 * s));
+    g.fillStyle = `rgba(217,164,65,${dim ? .18 : .5})`;
+    g.fillRect(L - over, yL - Math.max(1, 0.26 * s), (R - L) + over * 2, Math.max(1, 0.05 * s));
+
+    return { x1: Math.min(L, R), x2: Math.max(L, R), y1: yT, y2: yB };
+  }
+
+  let hitAo = null, hitJade = null;
+
+  function drawScene(dt) {
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#06070f');
+    sky.addColorStop(.5, '#0d1024');
+    sky.addColorStop(1, '#080a18');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, W, H);
+
+    g.save();
+    if (S.shake > 0) {
+      g.translate((Math.random() - .5) * S.shake * 26, (Math.random() - .5) * S.shake * 26);
+    }
+
+    drawMandala();
+    drawFloor();
+    drawPillars();
+
+    if (GATE_Z - cam.z > 0.7) {
+      const dimAo   = S.phase === 'walking' && S.choice > 0;
+      const dimJade = S.phase === 'walking' && S.choice < 0;
+      hitAo   = drawGate(-2.3, [74, 127, 212], dimAo, !dimAo);
+      hitJade = drawGate( 2.3, [63, 191, 143], dimJade, !dimJade);
+    } else {
+      hitAo = hitJade = null;
+    }
+
+    // 霧
+    const horizon = sy(0, scaleAt(cam.z + 900));
+    const fog = g.createLinearGradient(0, horizon - H * 0.16, 0, horizon + H * 0.14);
+    fog.addColorStop(0, 'rgba(13,16,36,0)');
+    fog.addColorStop(.5, 'rgba(13,16,36,.55)');
+    fog.addColorStop(1, 'rgba(13,16,36,0)');
+    g.fillStyle = fog;
+    g.fillRect(0, horizon - H * 0.16, W, H * 0.3);
+
+    g.restore();
+
+    // 周縁を落とす
+    const vig = g.createRadialGradient(cx, cy, Math.min(W, H) * 0.25, cx, cy, Math.max(W, H) * 0.75);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,.72)');
+    g.fillStyle = vig;
+    g.fillRect(0, 0, W, H);
+
+    if (S.flash > 0) {
+      g.fillStyle = S.win
+        ? `rgba(240,217,160,${S.flash})`
+        : `rgba(194,69,45,${S.flash * 0.85})`;
+      g.fillRect(0, 0, W, H);
+    }
+  }
+
+  /* ---------- 音（鈴と法螺） ---------- */
+  let ac = null;
+  function actx() {
+    if (!S.sound) return null;
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return null; } }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function unlockAudio() {
+    const c = actx();
+    if (!c || c.__u) return;
+    c.__u = true;
+    const s = c.createBufferSource();
+    s.buffer = c.createBuffer(1, 1, 22050);
+    s.connect(c.destination); s.start(0);
+  }
+  function bell(freq, dur, vol) {
+    const c = actx(); if (!c) return;
+    [1, 2.76, 5.4].forEach((mult, i) => {
+      const o = c.createOscillator(), gn = c.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq * mult;
+      const v = vol / (i + 1.6);
+      gn.gain.setValueAtTime(0.0001, c.currentTime);
+      gn.gain.exponentialRampToValueAtTime(v, c.currentTime + 0.008);
+      gn.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+      o.connect(gn).connect(c.destination);
+      o.start(); o.stop(c.currentTime + dur + 0.05);
+    });
+  }
+  function thud() {
+    const c = actx(); if (!c) return;
+    const o = c.createOscillator(), gn = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(120, c.currentTime);
+    o.frequency.exponentialRampToValueAtTime(38, c.currentTime + 0.5);
+    gn.gain.setValueAtTime(0.28, c.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.6);
+    o.connect(gn).connect(c.destination);
+    o.start(); o.stop(c.currentTime + 0.65);
+  }
+  function step() { bell(150, 0.1, 0.05); }
+  function nirvana() {
+    const c = actx(); if (!c) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => bell(f, 2.4, 0.22), i * 260));
+  }
+
+  /* ---------- HUD ---------- */
+  const beadEls = [];
+  (function buildBeads() {
+    const box = $('beads');
+    for (let i = 0; i < STAGES; i++) {
+      const b = document.createElement('div');
+      b.className = 'bead';
+      box.appendChild(b);
+      beadEls.push(b);
+    }
+  })();
+
+  const fmtTime = ms => {
+    const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(s % 60).padStart(2, '0');
+  };
+
+  function renderHUD() {
+    const passed = S.phase === 'clear' ? STAGES : S.stage - 1;
+    beadEls.forEach((b, i) => {
+      b.classList.toggle('lit', i < passed);
+      b.classList.toggle('now', i === passed && S.phase === 'idle');
+    });
+    $('stageNum').textContent = KANJI[S.stage] || S.stage;
+    $('odds').textContent = 'ここに立つ確率 1/' + Math.pow(2, passed).toLocaleString('ja-JP');
+    $('stAttempts').textContent = S.attempts.toLocaleString('ja-JP');
+    $('stGates').textContent = S.gates.toLocaleString('ja-JP');
+    $('stBest').textContent = S.best;
+    $('stTime').textContent = fmtTime(S.ms);
+
+    const p = $('prompt');
+    if (S.phase === 'idle') {
+      if (S.stage === STAGES) { p.textContent = 'あと 一 門'; p.classList.add('urgent'); }
+      else { p.textContent = 'どちらかの門をくぐれ'; p.classList.remove('urgent'); }
+    } else if (S.phase === 'walking') {
+      p.textContent = '……'; p.classList.remove('urgent');
+    }
+    const busy = S.phase !== 'idle' || S.mode === 'turbo';
+    $('btnAo').disabled = busy;
+    $('btnJade').disabled = busy;
+  }
+
+  /* ---------- 進行 ---------- */
+  const winningSide = () => (coin() === 1 ? 1 : -1);   // 当たりの門は毎回 1/2 で決まる
+
+  function choose(side) {
+    if (S.phase !== 'idle') return;
+    S.choice = side;
+    S.win = (side === winningSide());
+    S.phase = 'walking';
+    S.phaseT = 0;
+    step();
+    renderHUD();
+  }
+
+  /** 演出を挟まずに1門ぶん解決する（早廻し用） */
+  function resolveInstant() {
+    const win = coin() === 1;                        // どちらを選んでも当たりは 1/2
+    S.gates++;
+    if (win) {
+      if (S.stage > S.best) S.best = S.stage;
+      if (S.stage >= STAGES) { S.stage = STAGES; return 'clear'; }
+      S.stage++;
+    } else {
+      S.stage = 1;
+      S.attempts++;
+    }
+    return win ? 'win' : 'lose';
+  }
+
+  function passGate() {
+    S.gates++;
+    S.flash = 1;
+    if (S.win) {
+      if (S.stage > S.best) S.best = S.stage;
+      bell(880, 1.6, 0.24);
+    } else {
+      S.shake = 1;
+      thud();
+    }
+    S.phase = 'reveal';
+    S.phaseT = 0;
+    save();
+  }
+
+  function afterReveal() {
+    if (S.win) {
+      if (S.stage >= STAGES) { doClear(); return; }
+      S.stage++;
+      startStage();
+    } else {
+      S.attempts++;
+      $('fallText').textContent = `第${KANJI[S.stage]}門で堕ちた`;
+      $('veilFall').classList.add('show');
+      S.phase = 'fall';
+      S.phaseT = 0;
+    }
+    save();
+    renderHUD();
+  }
+
+  function startStage() {
+    cam.x = 0; cam.z = 0;
+    $('veilFall').classList.remove('show');   // 途中でモードを変えても幕を残さない
+    S.phase = 'idle';
+    S.phaseT = 0;
+    renderHUD();
+  }
+
+  function doClear() {
+    S.phase = 'clear';
+    if (S.mode === 'turbo') setMode('manual');   // 早廻しのまま再開して勝手に進まないように
+    beadEls.forEach(b => { b.classList.add('lit'); b.classList.remove('now'); });
+    $('cvAttempts').textContent = S.attempts.toLocaleString('ja-JP');
+    $('cvGates').textContent = S.gates.toLocaleString('ja-JP');
+    $('cvTime').textContent = fmtTime(S.ms);
+    const ratio = S.gates / EXPECTED_GATES;
+    $('cvRatio').textContent = ratio.toFixed(2) + '倍';
+    $('clearNote').textContent =
+      `1/2 を十三回、続けて引き当てた。確率にして 1/8192。` +
+      `踏破に要する門の期待値は ${EXPECTED_GATES.toLocaleString('ja-JP')} 門で、` +
+      (ratio < 0.5 ? 'あなたはその半分も歩いていない。' :
+       ratio < 1 ? 'あなたは期待値より早く辿り着いた。' :
+       ratio < 2 ? 'ほぼ順当な道のりだった。' : 'ずいぶん長い道のりだった。');
+    nirvana();
+    $('veilClear').classList.add('show');
+    save();
+  }
+
+  function restart() {
+    $('veilClear').classList.remove('show');
+    $('veilFall').classList.remove('show');
+    S.stage = 1;
+    S.attempts++;
+    startStage();
+    save();
+  }
+
+  /* ---------- ループ ---------- */
+  let last = 0, lastSaveAt = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+    last = now;
+    S.t += dt;
+    S.phaseT += dt;
+    if (S.phase !== 'clear') S.ms += dt * 1000;
+
+    S.flash = Math.max(0, S.flash - dt * 2.2);
+    S.shake = Math.max(0, S.shake - dt * 2.6);
+
+    const pace = S.mode === 'auto' ? 2.2 : 1;   // 自動は少し急ぎ足で歩く
+
+    if (S.mode === 'turbo' && S.phase !== 'clear') {
+      S.turboCarry += dt * 400;                 // 毎秒400門
+      let n = Math.min(3000, Math.floor(S.turboCarry));
+      S.turboCarry -= n;
+      while (n-- > 0) {
+        if (resolveInstant() === 'clear') { doClear(); break; }
+      }
+      if (S.phase !== 'clear') {
+        S.phase = 'idle'; cam.z = 0; cam.x = 0;
+        renderHUD();
+        if (S.t - lastSaveAt > 2) { lastSaveAt = S.t; save(); }   // 毎フレーム保存しない
+      }
+    } else if (S.phase === 'walking') {
+      cam.z += WALK_SPEED * pace * dt;
+      cam.x += (S.choice * 2.3 - cam.x) * Math.min(1, dt * 3.4 * pace);
+      cam.y = CAM_EYE + Math.sin(S.t * 9) * 0.045;
+      if (GATE_Z - cam.z <= 0.7) passGate();
+    } else if (S.phase === 'reveal') {
+      cam.z += WALK_SPEED * 0.5 * pace * dt;
+      if (S.phaseT > (S.win ? 0.55 : 0.9) / pace) afterReveal();
+    } else if (S.phase === 'fall') {
+      if (S.phaseT > 1.5 / pace) {
+        $('veilFall').classList.remove('show');
+        S.stage = 1;
+        startStage();
+      }
+    } else if (S.phase === 'idle') {
+      cam.y = CAM_EYE + Math.sin(S.t * 1.3) * 0.02;
+      if (S.mode === 'auto' && S.phaseT > 0.45 / pace) choose(winningSide());
+    }
+
+    drawScene(dt);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 操作 ---------- */
+  let lastTouchAt = 0;
+  function tap(node, fn) {
+    node.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') return;
+      lastTouchAt = Date.now();
+      fn();
+    });
+    node.addEventListener('click', () => {
+      if (Date.now() - lastTouchAt < 700) return;
+      fn();
+    });
+  }
+
+  tap($('btnAo'), () => { unlockAudio(); choose(-1); });
+  tap($('btnJade'), () => { unlockAudio(); choose(1); });
+  tap($('btnAgain'), () => { unlockAudio(); restart(); });
+
+  function setMode(m) {
+    S.mode = m;
+    for (const [id, name] of [['btnManual', 'manual'], ['btnAuto', 'auto'], ['btnTurbo', 'turbo']]) {
+      $(id).classList.toggle('on', S.mode === name);
+    }
+    if (m !== 'turbo') { cam.z = 0; cam.x = 0; if (S.phase !== 'clear') startStage(); }
+    renderHUD();
+  }
+  tap($('btnManual'), () => { unlockAudio(); setMode('manual'); });
+  tap($('btnAuto'),   () => { unlockAudio(); setMode('auto'); });
+  tap($('btnTurbo'),  () => { unlockAudio(); setMode('turbo'); });
+  tap($('btnSound'), () => {
+    S.sound = !S.sound;
+    $('btnSound').classList.toggle('on', S.sound);
+    if (S.sound) unlockAudio();
+  });
+
+  // 画面上の門を直接くぐる
+  cv.addEventListener('pointerdown', e => {
+    unlockAudio();
+    if (S.phase !== 'idle' || S.mode === 'turbo') return;
+    const x = e.clientX, y = e.clientY;
+    const inside = r => r && x >= r.x1 && x <= r.x2 && y >= r.y1 && y <= r.y2;
+    if (inside(hitAo)) choose(-1);
+    else if (inside(hitJade)) choose(1);
+  });
+
+  addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('button')) return;
+    if (e.key === 'ArrowLeft' || e.key === 'a') { unlockAudio(); choose(-1); }
+    else if (e.key === 'ArrowRight' || e.key === 'd') { unlockAudio(); choose(1); }
+    else if (e.key === 'Enter' && S.phase === 'clear') restart();
+  });
+
+  /* ---------- 起動 ---------- */
+  load();
+  resize();
+  startStage();
+  renderHUD();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
